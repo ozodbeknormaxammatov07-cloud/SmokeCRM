@@ -17,40 +17,62 @@ import type { Product } from './types'
  */
 export function cleanCode(raw: string): string {
   const s = raw.replace(/[\s\u0000-\u001f]/g, '')
-  const m = /^(?:\]d2)?01(\d{14})/.exec(s)
-  if (m && s.length > 16) return m[1].startsWith('0') ? m[1].slice(1) : m[1]
-  return s
+  // Some scanners emit an AIM symbology identifier before the data.
+  const data = s.replace(/^\](?:E[04]|d2|C1|Q3)/, '')
+  const m = /^(?:01|\(01\))(\d{14})/.exec(data)
+  if (m) return m[1].startsWith('0') ? m[1].slice(1) : m[1]
+  return data
 }
 
 /** A typed name ("Winston") is not a barcode; a run of 6+ digits/letters without spaces is. */
 export function looksLikeBarcode(raw: string): boolean {
-  // Scanners often prefix a DataMatrix with an invisible FNC1/GS character — strip control
-  // characters before testing, or the scan is mistaken for a typed name.
-  const s = raw.replace(/[\s\u0000-\u001f]/g, '')
-  if (/^(?:\]d2)?01\d{14}./.test(s)) return true // DataMatrix marking code
+  const s = cleanCode(raw)
   return /^[0-9A-Za-z\-]{6,}$/.test(s) && /\d{4,}/.test(s)
 }
 
-function matchesCode(p: Product, code: string) {
-  return cleanCode(p.barcode ?? '') === code || cleanCode(p.block_barcode ?? '') === code
+// Only standard GTIN widths can be alternate representations of the same number.
+// Never strip a nonzero packaging indicator, or match an arbitrary suffix.
+function gtin(code: string): string | undefined {
+  return /^(?:\d{8}|\d{12,14})$/.test(code) ? code.padStart(14, '0') : undefined
 }
 
-export function packsPerScan(p: Product, code: string): number {
-  return p.block_barcode && cleanCode(p.block_barcode) === cleanCode(code) ? p.packs_per_block ?? 1 : 1
+export function sameBarcode(a: string, b: string): boolean {
+  const x = cleanCode(a), y = cleanCode(b)
+  return !!x && (x === y || (!!gtin(x) && gtin(x) === gtin(y)))
 }
 
-/** Exact barcode match only. A substring match could put the wrong cigarettes in the basket. */
+export function packsPerScan(p: Product, raw: string): number {
+  const code = cleanCode(raw)
+  if (!p.block_barcode || cleanCode(p.barcode ?? '') === code) return 1
+  return sameBarcode(p.block_barcode, code) ? p.packs_per_block ?? 1 : 1
+}
+
 export function findByBarcode(products: Product[], raw: string): Product | undefined {
   const code = cleanCode(raw)
   if (!code) return undefined
-  return products.find((p) => p.active && matchesCode(p, code))
+  const exact = products.find(p => p.active && !p.deleted_at &&
+    (cleanCode(p.barcode ?? '') === code || cleanCode(p.block_barcode ?? '') === code))
+  if (exact || !gtin(code)) return exact
+
+  // An ambiguous padded scan must never silently select a product or package size.
+  let match: Product | undefined
+  for (const p of products) {
+    if (!p.active || p.deleted_at) continue
+    for (const saved of [p.barcode, p.block_barcode]) {
+      if (!saved || !sameBarcode(saved, code)) continue
+      if (match) return undefined
+      match = p
+    }
+  }
+  return match
 }
 
 /** Another product that already owns this barcode (for the duplicate check when saving). */
 export function barcodeOwner(products: Product[], raw: string, exceptId?: string): Product | undefined {
   const code = cleanCode(raw)
   if (!code) return undefined
-  return products.find((p) => p.id !== exceptId && !p.deleted_at && matchesCode(p, code))
+  return products.find(p => p.id !== exceptId && !p.deleted_at &&
+    (sameBarcode(p.barcode ?? '', code) || sameBarcode(p.block_barcode ?? '', code)))
 }
 
 let audio: AudioContext | null = null

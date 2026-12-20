@@ -531,12 +531,15 @@ export default function Counter({ type }: Props) {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key !== 'Enter') return
-                // A scanner ends its burst with Enter. A barcode must match EXACTLY —
-                // never "first product whose code contains these digits".
-                if (looksLikeBarcode(q)) return onScan(q)
-                // Typed a name: take the top match, as before.
-                if (results.length) add(results[0])
+                if (e.key !== 'Enter' && e.code !== 'NumpadEnter' && e.key !== 'Tab') return
+                const value = e.currentTarget.value.trim()
+                if (!value) return
+                if (looksLikeBarcode(value) || findByBarcode(products, value)) {
+                  e.preventDefault()
+                  return onScan(value)
+                }
+                // Preserve normal Tab navigation for text searches.
+                if (e.key !== 'Tab' && results.length) add(results[0])
               }}
               inputMode="search"
               autoComplete="off"
@@ -967,14 +970,13 @@ export default function Counter({ type }: Props) {
       {pick && (
         <QtyPicker
           key={pick.id}
-          scanCode={scanCode}
           packs={packsPerScan(pick, scanCode)}
           product={pick}
           priceOf={(pt) => (isSale ? priceFor(pick, pt) : pick.cost_price)}
           isSale={isSale}
           initialPt={lines.at(-1)?.price_type ?? 'cash'}
           left={isSale ? pick.current_stock - (inCart.get(pick.id) ?? 0) : Infinity}
-          isKnownCode={(c) => !!findByBarcode(products, c)}
+          lookup={(c) => findByBarcode(products, c)}
           onConfirm={confirmPick}
           onCancel={() => { setPick(null); setTimeout(focusSearch, 0) }}
           onNextScan={(code, n, pt) => {

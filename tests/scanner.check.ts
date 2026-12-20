@@ -47,4 +47,21 @@ eq('block code reserved across products', barcodeOwner([dual], block.barcode!)?.
 eq('editing own block allowed', barcodeOwner([dual], block.barcode!, dual.id), undefined)
 eq('inactive block ignored', findByBarcode([{ ...dual, active: false }], block.barcode!), undefined)
 
+const short = p({ barcode: '48706216' })
+const padded = '00000048706216'
+eq('EAN-8 in DataMatrix', findByBarcode([short], ']d201' + padded + '21XYZ')?.id, short.id)
+eq('GTIN without serial', findByBarcode([short], '01' + padded)?.id, short.id)
+eq('parenthesized GS1', findByBarcode([short], '(01)' + padded + '(21)XYZ')?.id, short.id)
+eq('scanner prefix', findByBarcode([short], ']E448706216')?.id, short.id)
+eq('padded EAN-13', findByBarcode([pack], '04780102221300')?.id, pack.id)
+eq('nonzero packaging indicator is distinct', findByBarcode([pack], '14780102221300'), undefined)
+eq('unknown suffix is not a product', findByBarcode([short], '12348706216'), undefined)
+eq('padded duplicate is reserved', barcodeOwner([short], padded)?.id, short.id)
+const other = p({ barcode: '000048706216' })
+eq('exact match wins before padding', findByBarcode([other, short], '48706216')?.id, short.id)
+eq('ambiguous padding never guesses', findByBarcode([short, other], padded), undefined)
+const carton = p({ barcode: pack.barcode, block_barcode: short.barcode, packs_per_block: 10 })
+eq('padded carton keeps block size', packsPerScan(carton, padded), 10)
+eq('padded pack stays one', packsPerScan(carton, '04780102221300'), 1)
+
 if (fail) { console.log(`\n${fail} FAILED`); process.exit(1) }

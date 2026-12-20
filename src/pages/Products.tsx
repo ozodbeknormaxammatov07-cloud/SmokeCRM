@@ -8,7 +8,7 @@ import { Page, StockBadge, MarginChip, Modal, Empty } from '../components/ui'
 import ImportWizard from '../components/ImportWizard'
 import { can } from '../lib/auth'
 import type { NewProduct, Product } from '../lib/types'
-import { barcodeOwner, cleanCode, looksLikeBarcode } from '../lib/scanner'
+import { barcodeOwner, cleanCode, looksLikeBarcode, sameBarcode } from '../lib/scanner'
 
 const BLANK: NewProduct = {
   name: '', brand: 'UzBat', cost_price: 0, selling_price: 0,
@@ -266,7 +266,7 @@ function ProductForm({ initial, brands, actor, onClose, onSaved, onError }: {
     const size = Number(blockSize)
     if (hasBlock && !looksLikeBarcode(block)) return onError("Blok shtrix-kodini to'g'ri kiriting")
     if (hasBlock && (!Number.isInteger(size) || size < 2 || size > 9999)) return onError("Bir blokda 2 dan 9999 gacha dona bo'lishi kerak")
-    if (block && block === barcode) return onError("Blok va dona shtrix-kodlari har xil bo'lishi kerak")
+    if (block && sameBarcode(block, barcode)) return onError("Blok va dona shtrix-kodlari har xil bo'lishi kerak")
     const owner = barcodeOwner(products, barcode, initial?.id) ?? barcodeOwner(products, block, initial?.id)
     if (owner) return onError(`Bu shtrix-kod "${owner.name}" ga biriktirilgan`)
     setBusy(true)

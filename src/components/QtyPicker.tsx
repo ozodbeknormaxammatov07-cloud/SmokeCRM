@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { money, num } from '../lib/format'
-import { cleanCode } from '../lib/scanner'
+import { packsPerScan } from '../lib/scanner'
 import type { Product, PriceType } from '../lib/types'
 
 /**
@@ -20,10 +20,9 @@ import type { Product, PriceType } from '../lib/types'
  * the 10 isn't lost.
  */
 export default function QtyPicker({
-  product, scanCode, packs, priceOf, isSale, initialPt, left, isKnownCode, onConfirm, onCancel, onNextScan,
+  product, packs, priceOf, isSale, initialPt, left, lookup, onConfirm, onCancel, onNextScan,
 }: {
   product: Product
-  scanCode: string
   packs: number
   /** Unit price on a given price list (Kirim ignores the list and uses the cost price). */
   priceOf: (pt: PriceType) => number
@@ -32,7 +31,7 @@ export default function QtyPicker({
   initialPt: PriceType
   /** Sale: packs still available after what's already in the basket. Restock: Infinity. */
   left: number
-  isKnownCode: (code: string) => boolean
+  lookup: (code: string) => Product | undefined
   onConfirm: (qty: number, pt: PriceType) => void
   onCancel: () => void
   /** Another code arrived: add this product with `qty`, then handle `code`. */
@@ -65,9 +64,11 @@ export default function QtyPicker({
 
   /** Split a typed run that turned out to contain a scan: [quantity or null, code]. */
   const splitRun = (run: string): [number | null, string] => {
+    // Never reinterpret a whole GTIN as a quantity plus the code of a different pack.
+    if (/^(?:\d{8}|\d{12,14})$/.test(run)) return [null, run]
     for (let k = 0; k <= 3 && k < run.length; k++) {
       const rest = run.slice(k)
-      if (isKnownCode(rest) && /^\d*$/.test(run.slice(0, k))) {
+      if (lookup(rest) && /^\d*$/.test(run.slice(0, k))) {
         return [k ? Number(run.slice(0, k)) : null, rest]
       }
     }
@@ -80,7 +81,7 @@ export default function QtyPicker({
       // The run was a scan of the next product.
       const [typedQty, code] = splitRun(run)
       const thisQty = typedQty || before.current
-      if (cleanCode(code) === scanCode) {
+      if (lookup(code)?.id === product.id && packsPerScan(product, code) === packs) {
         // Same barcode scanned again → one more.
         setRun('', clamp(thisQty + 1))
         return
@@ -110,7 +111,10 @@ export default function QtyPicker({
       if (e.key === 'Escape') { e.preventDefault(); onCancel(); return }
       if (isSale && run.length < 4 && e.key === 'ArrowLeft') { e.preventDefault(); setPt('cash'); return }
       if (isSale && run.length < 4 && e.key === 'ArrowRight') { e.preventDefault(); setPt('card'); return }
-      if (inBox) return // typing in the number box: let the box handle it
+      // A hardware scanner can be pointing at the quantity input too. Capture its
+      // full run before the numeric field truncates it. Touch input uses onChange.
+      if (inBox && (e.key === 'Unidentified' || e.isComposing)) return
+      if (inBox && e.key.length > 1 && e.key !== 'Backspace') return
 
       // + / - only mean "step" outside a scan (a DataMatrix code can contain them).
       if (run.length < 4 && (e.key === '+' || e.key === '=' || e.key === 'ArrowUp' || e.code === 'NumpadAdd')) {
