@@ -31,18 +31,26 @@ export function looksLikeBarcode(raw: string): boolean {
   return /^[0-9A-Za-z\-]{6,}$/.test(s) && /\d{4,}/.test(s)
 }
 
+function matchesCode(p: Product, code: string) {
+  return cleanCode(p.barcode ?? '') === code || cleanCode(p.block_barcode ?? '') === code
+}
+
+export function packsPerScan(p: Product, code: string): number {
+  return p.block_barcode && cleanCode(p.block_barcode) === cleanCode(code) ? p.packs_per_block ?? 1 : 1
+}
+
 /** Exact barcode match only. A substring match could put the wrong cigarettes in the basket. */
 export function findByBarcode(products: Product[], raw: string): Product | undefined {
   const code = cleanCode(raw)
   if (!code) return undefined
-  return products.find((p) => p.active && cleanCode(p.barcode ?? '') === code)
+  return products.find((p) => p.active && matchesCode(p, code))
 }
 
 /** Another product that already owns this barcode (for the duplicate check when saving). */
 export function barcodeOwner(products: Product[], raw: string, exceptId?: string): Product | undefined {
   const code = cleanCode(raw)
   if (!code) return undefined
-  return products.find((p) => p.id !== exceptId && !p.deleted_at && cleanCode(p.barcode ?? '') === code)
+  return products.find((p) => p.id !== exceptId && !p.deleted_at && matchesCode(p, code))
 }
 
 let audio: AudioContext | null = null

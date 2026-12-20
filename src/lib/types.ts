@@ -22,6 +22,8 @@ export interface Product {
   /** Price when the customer pays by card. Unset = same as selling_price. */
   card_price?: number
   barcode?: string
+  block_barcode?: string
+  packs_per_block?: number
   supplier_id?: string
   active: boolean
   created_at?: number

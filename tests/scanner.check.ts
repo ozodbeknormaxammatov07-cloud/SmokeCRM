@@ -1,4 +1,4 @@
-import { cleanCode, looksLikeBarcode, findByBarcode, barcodeOwner } from '../src/lib/scanner'
+import { packsPerScan, cleanCode, looksLikeBarcode, findByBarcode, barcodeOwner } from '../src/lib/scanner'
 import type { Product } from '../src/lib/types'
 
 let fail = 0
@@ -38,5 +38,13 @@ eq('another pack (different serial) → same product', findByBarcode(all, '01047
 eq('duplicate detected', barcodeOwner(all, '4780102221300', 'block')?.id, 'pack')
 eq('own barcode is not a duplicate', barcodeOwner(all, '4780102221300', 'pack'), undefined)
 eq('empty barcode never duplicate', barcodeOwner([p({ barcode: '' })], ''), undefined)
+
+const dual = p({ barcode: pack.barcode, block_barcode: block.barcode, packs_per_block: 12 })
+eq('block code finds same product', findByBarcode([dual], block.barcode!)?.id, dual.id)
+eq('pack scan counts one', packsPerScan(dual, dm), 1)
+eq('block scan uses configured size', packsPerScan(dual, block.barcode!), 12)
+eq('block code reserved across products', barcodeOwner([dual], block.barcode!)?.id, dual.id)
+eq('editing own block allowed', barcodeOwner([dual], block.barcode!, dual.id), undefined)
+eq('inactive block ignored', findByBarcode([{ ...dual, active: false }], block.barcode!), undefined)
 
 if (fail) { console.log(`\n${fail} FAILED`); process.exit(1) }

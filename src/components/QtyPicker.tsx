@@ -20,9 +20,11 @@ import type { Product, PriceType } from '../lib/types'
  * the 10 isn't lost.
  */
 export default function QtyPicker({
-  product, priceOf, isSale, initialPt, left, isKnownCode, onConfirm, onCancel, onNextScan,
+  product, scanCode, packs, priceOf, isSale, initialPt, left, isKnownCode, onConfirm, onCancel, onNextScan,
 }: {
   product: Product
+  scanCode: string
+  packs: number
   /** Unit price on a given price list (Kirim ignores the list and uses the cost price). */
   priceOf: (pt: PriceType) => number
   isSale: boolean
@@ -46,7 +48,8 @@ export default function QtyPicker({
   const inputRef = useRef<HTMLInputElement>(null)
 
   const clamp = (n: number) => Math.max(1, Math.min(9999, Math.round(n) || 1))
-  const over = isSale && qty > left
+  const total = qty * packs
+  const over = isSale && total > left
 
   // The key handler reads and writes these refs directly, NOT the React state: a scanner sends
   // characters faster than React re-renders, and state read inside the handler would be stale —
@@ -76,17 +79,18 @@ export default function QtyPicker({
     if (run.length >= 6) {
       // The run was a scan of the next product.
       const [typedQty, code] = splitRun(run)
-      const thisQty = typedQty ?? before.current
-      if (cleanCode(code) === cleanCode(product.barcode ?? '')) {
-        // Same pack scanned again → one more.
+      const thisQty = typedQty || before.current
+      if (cleanCode(code) === scanCode) {
+        // Same barcode scanned again → one more.
         setRun('', clamp(thisQty + 1))
         return
       }
-      onNextScan(code, thisQty, ptRef.current)
+      if (isSale && thisQty * packs > left) return setRun('', thisQty)
+      onNextScan(code, thisQty * packs, ptRef.current)
       return
     }
-    if (isSale && q > left) return
-    onConfirm(q, ptRef.current)
+    if (isSale && q * packs > left) return
+    onConfirm(q * packs, ptRef.current)
   }
 
   useEffect(() => {
@@ -133,19 +137,18 @@ export default function QtyPicker({
 
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  })
 
   return (
     <div className="fixed inset-0 z-50 bg-ink-950/40 flex items-end sm:items-center justify-center sm:p-4"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onCancel() }}
     >
-      <div className="bg-white w-full sm:max-w-sm rounded-t-2xl sm:rounded-xl shadow-xl p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-5">
+      <div className="bg-white w-full sm:max-w-sm max-h-[95dvh] overflow-y-auto rounded-t-2xl sm:rounded-xl shadow-xl p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="font-semibold leading-snug">{product.name}</div>
             <div className="text-xs text-ink-400 mt-0.5">
-              {product.brand}{!isSale && <> · {money(unitPrice)}</>}
+              {product.brand}{!isSale && <> · {money(unitPrice * packs)}</>}
               {isSale && <> · omborda {num(left)}</>}
             </div>
           </div>
@@ -167,12 +170,17 @@ export default function QtyPicker({
                 <div className="flex items-center justify-between text-xs font-semibold opacity-80">
                   <span>{label}</span><span className="hidden sm:inline">{hint}</span>
                 </div>
-                <div className="text-lg font-bold num leading-tight">{money(priceOf(key))}</div>
+                <div className="text-lg font-bold num leading-tight">{money(priceOf(key) * packs)}</div>
               </button>
             ))}
           </div>
         )}
 
+        {packs > 1 && (
+          <div className="mt-3 text-center rounded-lg bg-blue-50 py-2 font-semibold text-blue-800">
+            {num(qty)} blok × {num(packs)} dona = {num(total)} dona
+          </div>
+        )}
         <div className="flex items-center justify-center gap-3 mt-5">
           <button onClick={() => step(-1)} disabled={qty <= 1}
             className="w-16 h-16 rounded-2xl bg-ink-100 text-3xl font-bold text-ink-700 active:bg-ink-200 disabled:opacity-30">−</button>
@@ -188,14 +196,14 @@ export default function QtyPicker({
             aria-label="Soni"
             className={`w-28 h-16 text-center text-4xl font-bold num rounded-2xl border-2 outline-none ${over ? 'border-red-400 text-red-600' : 'border-ink-200 focus:border-ink-900'}`}
           />
-          <button onClick={() => step(1)} disabled={isSale && qty >= left}
+          <button onClick={() => step(1)} disabled={isSale && (qty + 1) * packs > left}
             className="w-16 h-16 rounded-2xl bg-ink-100 text-3xl font-bold text-ink-700 active:bg-ink-200 disabled:opacity-30">+</button>
         </div>
 
         <div className="grid grid-cols-5 gap-2 mt-4">
           {[1, 2, 5, 10, 20].map((n) => (
             <button key={n} onClick={() => setRun('', n)}
-              disabled={isSale && n > left}
+              disabled={isSale && n * packs > left}
               className={`h-11 rounded-xl text-sm font-semibold disabled:opacity-30 ${qty === n ? 'bg-ink-950 text-white' : 'bg-ink-50 border border-ink-200 text-ink-700'}`}>
               {n}
             </button>
@@ -204,9 +212,9 @@ export default function QtyPicker({
 
         <div className="flex items-center justify-between mt-4 text-sm">
           <span className={over ? 'text-red-600 font-semibold' : 'text-ink-500'}>
-            {over ? `Omborda faqat ${num(left)} dona` : `${num(qty)} × ${money(unitPrice)}`}
+            {over ? `Omborda faqat ${num(left)} dona` : `${num(total)} × ${money(unitPrice)}`}
           </span>
-          <span className="font-bold num">{money(qty * unitPrice)}</span>
+          <span className="font-bold num">{money(total * unitPrice)}</span>
         </div>
 
         <button onClick={finish} disabled={over}

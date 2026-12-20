@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useStore } from '../store'
 import { commitCart, StockError, voidTransaction, updateProduct } from '../lib/db'
-import { findByBarcode, looksLikeBarcode, cleanCode, useGlobalScanner, beep } from '../lib/scanner'
+import { barcodeOwner, packsPerScan, findByBarcode, looksLikeBarcode, cleanCode, useGlobalScanner, beep } from '../lib/scanner'
 import { createDelivery, voidDelivery } from '../lib/procurement'
 import { outstandingLines } from '../lib/payables'
 import { money, num, parseNum, isoDay, startOfDay } from '../lib/format'
@@ -111,7 +111,8 @@ export default function Counter({ type }: Props) {
         !needle ||
         p.name.toLowerCase().includes(needle) ||
         p.brand.toLowerCase().includes(needle) ||
-        (p.barcode ?? '').includes(needle),
+        (p.barcode ?? '').toLowerCase().includes(needle) ||
+        (p.block_barcode ?? '').toLowerCase().includes(needle),
       )
       .slice(0, 40)
   }, [products, q, brand])
@@ -165,6 +166,7 @@ export default function Counter({ type }: Props) {
   const [lastScan, setLastScan] = useState<{ code: string; msg: string; ok: boolean } | null>(null)
 
   // A scanned product waiting for its quantity (the "how many?" popup).
+  const [scanCode, setScanCode] = useState('')
   const [pick, setPick] = useState<Product | null>(null)
 
   const onScan = (raw: string) => {
@@ -181,6 +183,7 @@ export default function Counter({ type }: Props) {
       }
       beep(true)
       setLastScan({ code, ok: true, msg: `${p.name} — sonini tanlang` })
+      setScanCode(code)
       setPick(p)
       return
     }
@@ -196,7 +199,7 @@ export default function Counter({ type }: Props) {
   const confirmPick = (n: number, pt: PriceType) => {
     if (!pick) return
     if (add(pick, n, pt)) {
-      setLastScan({ code: pick.barcode ?? '', ok: true, msg: `${pick.name} — ${n} dona savatga qo'shildi` })
+      setLastScan({ code: scanCode, ok: true, msg: `${pick.name} — ${n} dona savatga qo'shildi` })
       setPick(null)
     }
   }
@@ -213,12 +216,15 @@ export default function Counter({ type }: Props) {
 
   const linkTo = async (p: Product) => {
     if (linking) return
+    const owner = barcodeOwner(products, unknownCode)
+    if (owner) return toast(`Bu shtrix-kod "${owner.name}" ga biriktirilgan`, 'err')
     if (p.barcode && !confirm(`"${p.name}" da allaqachon ${p.barcode} shtrix-kodi bor. Yangisiga almashtirilsinmi?`)) return
     setLinking(true)
     try {
       await updateProduct(p.id, { barcode: unknownCode })
       toast(`${unknownCode} → "${p.name}" ga biriktirildi`)
       setUnknownCode('')
+      setScanCode(unknownCode)
       setPick({ ...p, barcode: unknownCode })
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Xatolik', 'err')
@@ -961,6 +967,8 @@ export default function Counter({ type }: Props) {
       {pick && (
         <QtyPicker
           key={pick.id}
+          scanCode={scanCode}
+          packs={packsPerScan(pick, scanCode)}
           product={pick}
           priceOf={(pt) => (isSale ? priceFor(pick, pt) : pick.cost_price)}
           isSale={isSale}

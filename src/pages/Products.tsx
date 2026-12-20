@@ -8,7 +8,7 @@ import { Page, StockBadge, MarginChip, Modal, Empty } from '../components/ui'
 import ImportWizard from '../components/ImportWizard'
 import { can } from '../lib/auth'
 import type { NewProduct, Product } from '../lib/types'
-import { barcodeOwner, cleanCode } from '../lib/scanner'
+import { barcodeOwner, cleanCode, looksLikeBarcode } from '../lib/scanner'
 
 const BLANK: NewProduct = {
   name: '', brand: 'UzBat', cost_price: 0, selling_price: 0,
@@ -36,7 +36,8 @@ export default function Products() {
         !needle ||
         p.name.toLowerCase().includes(needle) ||
         p.brand.toLowerCase().includes(needle) ||
-        (p.barcode ?? '').includes(needle),
+        (p.barcode ?? '').toLowerCase().includes(needle) ||
+        (p.block_barcode ?? '').toLowerCase().includes(needle),
       )
   }, [products, q, brand, onlyLow])
 
@@ -245,6 +246,8 @@ function ProductForm({ initial, brands, actor, onClose, onSaved, onError }: {
       ? { ...initial }
       : BLANK,
   )
+  const [hasBlock, setHasBlock] = useState(!!initial?.block_barcode)
+  const [blockSize, setBlockSize] = useState(String(initial?.packs_per_block ?? 10))
   const [newBrand, setNewBrand] = useState('')
   const [busy, setBusy] = useState(false)
   const { products } = useStore()
@@ -258,11 +261,18 @@ function ProductForm({ initial, brands, actor, onClose, onSaved, onError }: {
   const save = async () => {
     if (!f.name.trim()) return onError('Mahsulot nomini kiriting')
     if (f.selling_price <= 0) return onError('Sotish narxini kiriting')
-    const owner = barcodeOwner(products, f.barcode ?? '', initial?.id)
+    const barcode = cleanCode(f.barcode ?? '')
+    const block = hasBlock ? cleanCode(f.block_barcode ?? '') : ''
+    const size = Number(blockSize)
+    if (hasBlock && !looksLikeBarcode(block)) return onError("Blok shtrix-kodini to'g'ri kiriting")
+    if (hasBlock && (!Number.isInteger(size) || size < 2 || size > 9999)) return onError("Bir blokda 2 dan 9999 gacha dona bo'lishi kerak")
+    if (block && block === barcode) return onError("Blok va dona shtrix-kodlari har xil bo'lishi kerak")
+    const owner = barcodeOwner(products, barcode, initial?.id) ?? barcodeOwner(products, block, initial?.id)
     if (owner) return onError(`Bu shtrix-kod "${owner.name}" ga biriktirilgan`)
     setBusy(true)
     try {
-      const payload = { ...f, name: f.name.trim(), brand, barcode: cleanCode(f.barcode ?? '') }
+      const payload = { ...f, name: f.name.trim(), brand, barcode,
+        block_barcode: block || undefined, packs_per_block: hasBlock ? size : undefined }
       if (initial) {
         // current_stock stays out of the patch on purpose — stock moves only via the ledger.
         const { current_stock: _s, ...rest } = payload
@@ -384,9 +394,13 @@ function ProductForm({ initial, brands, actor, onClose, onSaved, onError }: {
         </div>
 
         <div>
-          <label className="label">Shtrix-kod (ixtiyoriy)</label>
+          <div className="flex items-center justify-between mb-1">
+            <label htmlFor="pack-code" className="label">Dona shtrix-kodi (ixtiyoriy)</label>
+            {!hasBlock && <button type="button" className="btn-ghost text-sm" onClick={() => setHasBlock(true)}>+ Blok</button>}
+          </div>
           <input
             className="field font-mono"
+            id="pack-code"
             placeholder="Skanerni shu yerga bosing"
             value={f.barcode ?? ''}
             onChange={(e) => set('barcode', e.target.value)}
@@ -394,6 +408,24 @@ function ProductForm({ initial, brands, actor, onClose, onSaved, onError }: {
             onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }}
           />
         </div>
+
+        {hasBlock && (
+          <section className="rounded-xl border border-ink-200 bg-ink-50 p-3">
+            <div className="flex items-center justify-between mb-2">
+              <label className="label" htmlFor="block-code">Blok shtrix-kodi *</label>
+              <button type="button" className="text-sm text-red-600 py-1" onClick={() => setHasBlock(false)}>Blokni olib tashlash</button>
+            </div>
+            <input id="block-code" autoFocus className="field font-mono" placeholder="Blokni skanerlang"
+              value={f.block_barcode ?? ''} onChange={(e) => set('block_barcode', e.target.value)}
+              onFocus={(e) => e.target.select()} onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }} />
+            <div className="flex items-center gap-2 mt-3 text-sm">
+              <label htmlFor="block-size">1 blok =</label>
+              <input id="block-size" className="field num !w-24" inputMode="numeric" maxLength={4}
+                value={blockSize} onChange={(e) => { if (/^\d*$/.test(e.target.value)) setBlockSize(e.target.value) }} />
+              <span>dona</span>
+            </div>
+          </section>
+        )}
 
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={f.active} onChange={(e) => set('active', e.target.checked)} />

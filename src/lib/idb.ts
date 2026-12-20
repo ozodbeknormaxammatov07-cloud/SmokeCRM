@@ -247,7 +247,7 @@ export function tx<T>(
 
 const COLUMNS: Record<StoreName, string[]> = {
   products: ['id', 'name', 'brand', 'cost_price', 'selling_price', 'card_price', 'reorder_threshold',
-    'barcode', 'supplier_id', 'active', 'created_at', 'updated_at', 'deleted_at'],
+    'barcode', 'block_barcode', 'packs_per_block', 'supplier_id', 'active', 'created_at', 'updated_at', 'deleted_at'],
   transactions: ['id', 'ts', 'type', 'product_id', 'product_name', 'brand', 'quantity',
     'unit_price', 'cost_price', 'total_amount', 'profit', 'note', 'user_name', 'user_role',
     'ref_id', 'voided', 'reversal_of', 'payment_method', 'price_type'],
@@ -292,6 +292,8 @@ function mapRow(store: StoreName, r: Record<string, unknown>): Row {
         card_price: nOrU(r.card_price),
         current_stock: 0, // derived by recomputeAllStock from the ledger
         reorder_threshold: n(r.reorder_threshold), barcode: (r.barcode as string) ?? undefined,
+        block_barcode: (r.block_barcode as string) ?? undefined,
+        packs_per_block: nOrU(r.packs_per_block),
         supplier_id: (r.supplier_id as string) ?? undefined, active: Boolean(r.active),
         created_at: nOrU(r.created_at), updated_at: nOrU(r.updated_at), deleted_at: nOrU(r.deleted_at),
       } as unknown as Row

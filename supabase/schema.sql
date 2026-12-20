@@ -208,6 +208,10 @@ alter table public.transactions add column if not exists payment_method text;
 
 -- Two price lists: the normal (naqd) price and a card price. A sale records which one it used.
 alter table public.products     add column if not exists card_price numeric;
+alter table public.products
+  add column if not exists block_barcode text,
+  add column if not exists packs_per_block integer check (packs_per_block between 2 and 9999);
+
 alter table public.transactions add column if not exists price_type text;
 
 -- Manual cash-drawer movements: deposits, expenses, withdrawals, and count corrections. Money,
