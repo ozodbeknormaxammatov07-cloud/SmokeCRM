@@ -109,9 +109,6 @@ export default function FirmForm({ firm, open, onClose }: {
             inputMode="numeric"
             placeholder="30"
           />
-          <p className="text-xs text-ink-400 mt-1">
-            Shu muddatdan keyin to'lanmagan qarz "kechikkan" hisoblanadi.
-          </p>
         </div>
         <div>
           <label className="label">Izoh</label>

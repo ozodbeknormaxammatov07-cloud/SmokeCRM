@@ -29,11 +29,10 @@ export default function Staff() {
   return (
     <Page
       title="Xodimlar"
-      subtitle="Kim tizimga kira oladi va qanday huquq bilan."
       actions={<button className="btn-primary" onClick={() => setAdding(true)}>+ Xodim</button>}
     >
       {!rows.length ? (
-        <Empty icon={Users} title="Xodim yo'q" hint="Yangi xodim qo'shing." />
+        <Empty icon={Users} title="Xodim yo'q" />
       ) : (
         <div className="card divide-y divide-ink-100 overflow-hidden">
           {rows.map((a) => (

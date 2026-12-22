@@ -34,7 +34,6 @@ export default function Firms() {
   return (
     <Page
       title="Firmalar"
-      subtitle="Tovar oladigan firmalar, qarzlar va to'lovlar."
       actions={
         <>
           <Link to="/buyurtmalar" className="btn-ghost">Buyurtmalar</Link>
@@ -46,7 +45,6 @@ export default function Firms() {
         <Empty
           icon={Building2}
           title="Hali firma qo'shilmagan"
-          hint="Tovar oladigan firmangizni qo'shing — qarz, yetkazib berish va to'lovlar shu yerda ko'rinadi."
           action={
             <button className="btn-primary" onClick={() => setAdding(true)}>
               + Firma qo'shish

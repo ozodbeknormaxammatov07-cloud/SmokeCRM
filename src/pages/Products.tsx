@@ -47,7 +47,6 @@ export default function Products() {
   return (
     <Page
       title="Mahsulotlar"
-      subtitle={`${num(products.length)} ta mahsulot · ${num(lowCount)} tasi kam qolgan`}
       actions={
         manage ? (
           <>
@@ -75,14 +74,13 @@ export default function Products() {
           onClick={() => setOnlyLow((v) => !v)}
           className={`btn flex-1 sm:flex-none ${onlyLow ? 'btn-primary' : 'btn-ghost'}`}
         >
-          Kam qolganlar<span className="sm:hidden"> ({lowCount}/{products.length})</span>
+          Kam qolganlar ({num(lowCount)}/{num(products.length)})
         </button>
       </div>
 
       {!products.length ? (
         <Empty
           title="Hali mahsulot yo'q"
-          hint="Excel faylingizni import qiling — har bir varaq (UzBat, Parliament, Winston, Esse) brend sifatida o'qiladi."
           action={<button className="btn-primary" onClick={() => setImportOpen(true)}>Excel'dan import qilish</button>}
         />
       ) : (
@@ -355,9 +353,6 @@ function ProductForm({ initial, brands, actor, onClose, onSaved, onError }: {
               onChange={(e) => set('card_price', parseNum(e.target.value) || undefined)}
             />
           </div>
-          <p className="text-xs text-ink-400 pb-2.5">
-            Karta bilan to'lasa shu narx. Bo'sh qolsa — naqd narxi bilan bir xil.
-          </p>
         </div>
 
         {/* The derived numbers, shown live — never typed. */}
@@ -379,11 +374,6 @@ function ProductForm({ initial, brands, actor, onClose, onSaved, onError }: {
               disabled={!!initial}
               onChange={(e) => set('current_stock', Math.max(0, Math.round(parseNum(e.target.value))))}
             />
-            {initial && (
-              <p className="text-xs text-ink-400 mt-1">
-                Qoldiq faqat kirim/sotuv orqali o'zgaradi.
-              </p>
-            )}
           </div>
           <div>
             <label className="label">Minimal zaxira</label>

@@ -157,7 +157,6 @@ export default function Reports() {
   return (
     <Page
       title="Hisobotlar"
-      subtitle="Sotuv, foyda va brendlar kesimida tahlil"
       actions={
         <>
           <label className="btn-ghost cursor-pointer">
@@ -230,7 +229,7 @@ export default function Reports() {
         <Kpi label="Tushum" value={money(t.revenue)} sub={`${num(t.saleCount)} ta sotuv`} />
         <Kpi label="Foyda" value={money(t.profit)} sub={`marja ${pct(t.margin)}`} tone={t.profit >= 0 ? 'good' : 'bad'} />
         <Kpi label="Sotilgan" value={`${num(t.unitsSold)} dona`} />
-        <Kpi label="Kirim summasi" value={money(t.restockCost)} sub="tovarga sarflandi" />
+        <Kpi label="Kirim summasi" value={money(t.restockCost)} />
       </div>
 
       <div className="card p-4 mt-4">
@@ -252,7 +251,6 @@ export default function Reports() {
             </button>
           ))}
         </div>
-        <p className="hidden sm:block text-xs text-ink-400 mt-2">Bosing — hisobot shu narx turi bo'yicha filtrlanadi.</p>
       </div>
 
       <div className="card p-4 mt-4">
@@ -267,7 +265,6 @@ export default function Reports() {
 
       <section className="card p-4 mt-4">
         <h2 className="font-semibold mb-1">Tushum va foyda dinamikasi</h2>
-        <p className="hidden sm:block text-xs text-ink-400 mb-3">Ikkalasi ham so'mda — bitta o'lchov o'qida</p>
         <TrendChart data={series} />
       </section>
 
@@ -345,12 +342,8 @@ function DangerZone() {
     <div className="card p-4 mt-4 border-red-200">
       <h2 className="font-semibold text-red-700">Ma'lumotni tozalash</h2>
       <p className="text-sm text-ink-500 mt-1">
-        Bu qurilmadagi barcha mahsulot, sotuv, firma, buyurtma va to'lovlarni o'chiradi. Xodim
-        hisoblari saqlanadi. Orqaga qaytarib bo'lmaydi — avval zaxira (Excel) oling.
-      </p>
-      <p className="text-xs text-ink-400 mt-1">
-        Eslatma: agar qurilma bulutga (Sinxronlash) ulangan bo'lsa, keyingi sinxronlashda bulutdagi
-        ma'lumot qaytadan yuklanadi.
+        Do'kondagi barcha savdo va ombor ma'lumotlari o'chadi. Xodim hisoblari saqlanadi.
+        Amalni qaytarib bo'lmaydi. Avval zaxira nusxa oling.
       </p>
 
       {!confirming ? (
@@ -495,9 +488,6 @@ function HistoryTable({ txs, onVoid }: { txs: Transaction[]; onVoid: (t: Transac
           </tbody>
         </table>
       </div>
-      <p className="px-4 py-2.5 text-xs text-ink-400 bg-ink-50 border-t border-ink-200">
-        Yozuvlar o'chirilmaydi. "Bekor qilish" teskari yozuv qo'shadi va qoldiqni tiklaydi — tarix to'liq saqlanadi.
-      </p>
     </div>
   )
 }

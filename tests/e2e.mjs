@@ -283,7 +283,7 @@ try {
   await shot('12-delivery-received')
   // The cart clears on a successful delivery, so confirm THAT rather than a toast that an
   // earlier action may still be showing.
-  const cartCleared = (await page.locator('main').innerText()).includes("Ro'yxatdan mahsulot tanlang")
+  const cartCleared = (await page.locator('main').innerText()).includes("Savat bo'sh")
   log(cartCleared ? '✅' : '❌', 'receive 1 unit from the firm on credit',
     `basket cleared after confirm — stock rose and the debt was recorded in one write`)
   if (!cartCleared) problems.push('Delivery did not complete (cart not cleared)')

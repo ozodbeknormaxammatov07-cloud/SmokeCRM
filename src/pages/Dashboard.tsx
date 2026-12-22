@@ -70,7 +70,6 @@ export default function Dashboard() {
   return (
     <Page
       title="Boshqaruv paneli"
-      subtitle={`${range.label} uchun ko'rsatkichlar`}
       fullWidthMobileActions
       actions={
         <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto sm:gap-1 sm:p-1 sm:bg-ink-100 sm:rounded-lg">
@@ -103,13 +102,7 @@ export default function Dashboard() {
         <Kpi
           label="Kam qolgan"
           value={`${num(reorder.length)} ta`}
-          sub={
-            outCount
-              ? `${num(outCount)} tasi tugagan`
-              : reorder.length
-                ? 'buyurtma bering'
-                : 'zaxira yetarli'
-          }
+          sub={outCount ? `${num(outCount)} tasi tugagan` : undefined}
           tone={outCount ? 'bad' : reorder.length ? 'warn' : 'good'}
         />
       </div>
@@ -121,7 +114,6 @@ export default function Dashboard() {
           <Kpi
             label="Kassada naqd"
             value={money(drawerBalance(recent, payments, movements))}
-            sub="hozirgi qoldiq"
           />
         </Link>
         {!!suppliers.length && (
@@ -193,9 +185,6 @@ export default function Dashboard() {
         <div className="flex items-center justify-between px-4 py-3 border-b border-ink-200">
           <div>
             <h2 className="font-semibold">Buyurtma berish kerak</h2>
-            <p className="hidden sm:block text-xs text-ink-400 mt-0.5">
-              Qoldiq minimal zaxiradan kam yoki teng bo'lgan mahsulotlar
-            </p>
           </div>
           <Link to="/kirim" className="btn-ghost h-9 text-xs">Kirim qilish</Link>
         </div>
@@ -233,7 +222,7 @@ export default function Dashboard() {
           </div>
         ) : (
           <p className="p-8 text-center text-sm text-ink-400">
-            <CircleCheck size={17} className="inline align-text-bottom" aria-hidden="true" /> Hamma mahsulot yetarli — buyurtma kerak emas
+            <CircleCheck size={17} className="inline align-text-bottom" aria-hidden="true" /> Zaxira yetarli
           </p>
         )}
       </section>

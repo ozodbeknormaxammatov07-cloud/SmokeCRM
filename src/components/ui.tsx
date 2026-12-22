@@ -4,9 +4,8 @@ import { useStore } from '../store'
 import { money, num, pct } from '../lib/format'
 import type { StockLevel } from '../lib/analytics'
 
-export function Page({ title, subtitle, actions, fullWidthMobileActions, children }: {
+export function Page({ title, actions, fullWidthMobileActions, children }: {
   title: string
-  subtitle?: string
   actions?: ReactNode
   fullWidthMobileActions?: boolean
   children: ReactNode
@@ -24,10 +23,7 @@ export function Page({ title, subtitle, actions, fullWidthMobileActions, childre
       </header>
       <div className="px-4 sm:px-6 py-5 sm:py-6 max-w-7xl mx-auto">
         <header className={`${actions ? 'flex' : 'hidden sm:flex'} flex-wrap items-start justify-between gap-3 mb-5`}>
-          <div className="hidden sm:block">
-            <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-            {subtitle && <p className="text-sm text-ink-500 mt-0.5">{subtitle}</p>}
-          </div>
+          <h1 className="hidden sm:block text-2xl font-bold tracking-tight">{title}</h1>
           {actions && <div className={`flex flex-wrap gap-2 ${fullWidthMobileActions ? 'w-full sm:w-auto' : ''}`}>{actions}</div>}
         </header>
         {children}
@@ -72,17 +68,15 @@ export function StockBadge({ level, stock }: { level: StockLevel; stock: number 
   )
 }
 
-export function Empty({ icon: Icon = Package, title, hint, action }: {
+export function Empty({ icon: Icon = Package, title, action }: {
   icon?: LucideIcon
   title: string
-  hint?: string
   action?: ReactNode
 }) {
   return (
     <div className="card p-10 text-center">
       <Icon size={38} strokeWidth={1.6} className="mx-auto mb-3 text-ink-400" aria-hidden="true" />
       <div className="font-semibold">{title}</div>
-      {hint && <p className="text-sm text-ink-500 mt-1 max-w-md mx-auto">{hint}</p>}
       {action && <div className="mt-4 flex justify-center">{action}</div>}
     </div>
   )

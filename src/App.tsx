@@ -91,7 +91,6 @@ export default function App() {
       <aside className="hidden sm:flex sm:w-56 shrink-0 flex-col border-r border-ink-200 bg-white">
         <div className="px-5 py-5">
           <div className="font-bold tracking-tight">Tamaki Savdo</div>
-          <div className="text-xs text-ink-400 mt-0.5">Ombor va sotuv tizimi</div>
         </div>
         <nav className="flex-1 px-3 space-y-0.5">
           {nav.map((n) => (

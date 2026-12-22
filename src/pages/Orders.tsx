@@ -56,7 +56,6 @@ export default function Orders() {
   return (
     <Page
       title="Buyurtmalar"
-      subtitle="Nima buyurtma qilindi, qachon kutilmoqda, keldimi."
       actions={
         <>
           <Link to="/firmalar" className="btn-ghost">← Firmalar</Link>
@@ -68,7 +67,6 @@ export default function Orders() {
         <Empty
           icon={ClipboardList}
           title="Hali buyurtma yo'q"
-          hint="Firmaga buyurtma bering — tovar kelganda Kirim bo'limida qabul qilasiz."
           action={
             <button className="btn-primary" onClick={() => setAdding(true)}>
               + Buyurtma berish

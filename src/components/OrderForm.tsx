@@ -90,11 +90,6 @@ export default function OrderForm({ order, open, onClose }: {
 
   return (
     <Modal open={open} onClose={onClose} title={order ? 'Buyurtmani tahrirlash' : 'Yangi buyurtma'} wide>
-      <p className="text-sm text-ink-500 mb-4">
-        Buyurtma — bu niyat. Qoldiq ham, qarz ham o'zgarmaydi: tovar kelganda Kirim bo'limida
-        qabul qilasiz.
-      </p>
-
       <div className="grid sm:grid-cols-2 gap-3 mb-4">
         <div>
           <label className="label">Firma *</label>

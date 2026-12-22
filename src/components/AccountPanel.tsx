@@ -33,9 +33,6 @@ export default function AccountPanel() {
       <div className="flex flex-wrap items-center justify-between gap-3 mt-3">
         <div className="text-sm">
           <div className="font-semibold">{shopEmail}</div>
-          <div className="text-xs text-ink-400">
-            Hamma qurilma shu hisobga kiradi va bir xil ma'lumotni jonli ko'radi.
-          </div>
         </div>
         <button
           className="text-xs font-semibold text-ink-400 hover:text-red-600"

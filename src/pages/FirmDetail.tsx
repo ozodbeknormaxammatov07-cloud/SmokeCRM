@@ -76,7 +76,6 @@ export default function FirmDetail() {
   return (
     <Page
       title={firm.name}
-      subtitle={firm.director ? `Direktor: ${firm.director}` : undefined}
       actions={
         <>
           <Link to="/firmalar" className="btn-ghost">← Firmalar</Link>
@@ -115,7 +114,7 @@ export default function FirmDetail() {
         ) : null}
       </div>
 
-      {firm.director && <p className="sm:hidden mb-3 text-sm text-ink-600">Direktor: {firm.director}</p>}
+      {firm.director && <p className="mb-3 text-sm text-ink-600">Direktor: {firm.director}</p>}
 
       {/* Bank block — the details you read out over the phone */}
       <div className="card p-5 mb-4">
@@ -143,9 +142,6 @@ export default function FirmDetail() {
       <div className="card overflow-hidden">
         <div className="p-4 border-b border-ink-200">
           <h2 className="font-semibold">Hisob-kitob</h2>
-          <p className="hidden sm:block text-xs text-ink-400 mt-0.5">
-            Har bir yetkazib berish va to'lov — sana bo'yicha, qoldiq bilan.
-          </p>
         </div>
 
         {!rows.length ? (
@@ -153,7 +149,6 @@ export default function FirmDetail() {
             <Empty
               icon={FileText}
               title="Hali yozuv yo'q"
-              hint="Kirim bo'limida shu firmani tanlab tovar qabul qiling — qarz shu yerda paydo bo'ladi."
             />
           </div>
         ) : (

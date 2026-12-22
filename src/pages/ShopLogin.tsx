@@ -85,10 +85,6 @@ export default function ShopLogin() {
           {mode === 'in' ? "Yangi do'kon? Hisob yarating" : 'Hisobingiz bormi? Kiring'}
         </button>
 
-        <p className="text-xs text-ink-400 mt-4 text-center">
-          Bu do'kon uchun bitta hisob. Hamma qurilma shu hisobga kiradi va bir xil
-          ma'lumotni ko'radi. Xodimlarni keyin qo'shasiz.
-        </p>
       </div>
     </div>
   )

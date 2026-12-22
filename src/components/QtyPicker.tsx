@@ -225,9 +225,6 @@ export default function QtyPicker({
           className={`w-full btn-lg mt-4 ${isSale ? 'btn-primary' : 'btn bg-emerald-600 text-white hover:bg-emerald-700'}`}>
           Savatga qo'shish
         </button>
-        <p className="hidden sm:block text-center text-xs text-ink-400 mt-2">
-          Raqam yozing · <b>+</b> / <b>−</b>{isSale && <> · <b>←</b> naqd / <b>→</b> karta</>} · <b>Enter</b> — qo'shish · <b>Esc</b> — bekor · keyingisini skanerlasangiz o'zi qo'shiladi
-        </p>
       </div>
     </div>
   )

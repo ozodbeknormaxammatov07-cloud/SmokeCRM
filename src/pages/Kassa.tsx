@@ -36,7 +36,6 @@ export default function Kassa() {
   return (
     <Page
       title="Kassa"
-      subtitle="Kassada hozir qancha naqd pul bo'lishi kerak."
       actions={
         <>
           <button className="btn-ghost" onClick={() => setCounting(true)}>Sanash</button>
@@ -50,10 +49,6 @@ export default function Kassa() {
         <div className={`mt-1 text-4xl font-bold num tracking-tight ${expected < 0 ? 'text-red-600' : ''}`}>
           {money(expected)}
         </div>
-        <p className="hidden sm:block text-xs text-ink-400 mt-2">
-          Bu son to'g'ri bo'lishi uchun bankka yoki cho'ntakka chiqqan pulni "Chiqim" sifatida
-          yozib boring.
-        </p>
       </div>
 
       <div className="card divide-y divide-ink-100 mb-4">

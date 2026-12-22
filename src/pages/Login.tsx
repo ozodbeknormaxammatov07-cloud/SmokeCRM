@@ -66,12 +66,6 @@ export default function Login() {
         <button className="btn-primary w-full mt-5" onClick={submit} disabled={busy}>
           {busy ? '…' : needsSetup ? 'Yaratish va kirish' : 'Kirish'}
         </button>
-
-        {needsSetup && (
-          <p className="text-xs text-ink-400 mt-4 text-center">
-            Bu hisob administrator bo'ladi — keyin xodimlar qo'shishingiz mumkin.
-          </p>
-        )}
       </div>
     </div>
   )

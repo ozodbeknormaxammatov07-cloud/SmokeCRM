@@ -508,21 +508,13 @@ export default function Counter({ type }: Props) {
       <Page title={isSale ? 'Sotuv' : 'Kirim'}>
         <Empty
           title="Avval mahsulot qo'shing"
-          hint="Mahsulotlar bo'limiga o'ting yoki Excel faylingizni import qiling."
         />
       </Page>
     )
   }
 
   return (
-    <Page
-      title={isSale ? 'Sotuv' : 'Kirim'}
-      subtitle={
-        isSale
-          ? "Mahsulotni tanlang, sonini kiriting va tasdiqlang. Qoldiq avtomatik kamayadi."
-          : "Yangi kelgan tovarni kiriting. Firma tanlansangiz — qarz ham yoziladi."
-      }
-    >
+    <Page title={isSale ? 'Sotuv' : 'Kirim'}>
       <div className="grid lg:grid-cols-[1fr_22rem] gap-5 items-start">
         {/* Picker */}
         <div className="card overflow-hidden">
@@ -630,7 +622,7 @@ export default function Counter({ type }: Props) {
 
           {!lines.length ? (
             <p className="text-sm text-ink-400 py-6 text-center">
-              Ro'yxatdan mahsulot tanlang
+              Savat bo'sh
             </p>
           ) : (
             <div className="space-y-3 max-h-[22rem] overflow-y-auto -mx-1 px-1">
@@ -719,11 +711,6 @@ export default function Counter({ type }: Props) {
                       <option key={f.id} value={f.id}>{f.name}</option>
                     ))}
                   </select>
-                  <p className="text-xs text-ink-400 mt-1">
-                    {firmId
-                      ? "Summa shu firma qarziga qo'shiladi."
-                      : "Firma tanlanmasa faqat qoldiq oshadi — qarz yozilmaydi."}
-                  </p>
                 </div>
 
                 {!!firmId && (
@@ -746,11 +733,6 @@ export default function Counter({ type }: Props) {
                           </button>
                         ))}
                       </div>
-                      <p className="text-xs text-ink-400 mt-1">
-                        {payType === 'owe'
-                          ? "Summa firma qarziga qo'shiladi."
-                          : 'Darhol to\'lanadi — qarz qolmaydi.'}
-                      </p>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2">
@@ -933,10 +915,6 @@ export default function Counter({ type }: Props) {
               </div>
             ))}
           </div>
-          <p className="text-xs text-ink-400 mt-3">
-            Yozuvlar o'chirilmaydi: "O'chirish" teskari yozuv qo'shadi va qoldiqni tiklaydi.
-            "Tahrirlash" xuddi shunday bekor qilib, savatga qayta yuklaydi — tuzatib qayta tasdiqlang.
-          </p>
         </div>
       )}
 
@@ -975,10 +953,6 @@ export default function Counter({ type }: Props) {
               </div>
             ))}
           </div>
-          <p className="text-xs text-ink-400 mt-3">
-            Yozuvlar o'chirilmaydi: "O'chirish" teskari yozuv qo'shadi va qoldiqni tiklaydi.
-            "Tahrirlash" xuddi shunday bekor qilib, savatga qayta yuklaydi — tuzatib qayta tasdiqlang.
-          </p>
         </div>
       )}
       {pick && (
@@ -1004,9 +978,7 @@ export default function Counter({ type }: Props) {
       <Modal open={!!unknownCode} onClose={closeLink} title="Yangi shtrix-kod">
         <div className="space-y-3">
           <p className="text-sm text-ink-600">
-            <span className="font-mono font-semibold text-ink-950">{unknownCode}</span> hech qaysi
-            mahsulotga biriktirilmagan. Bu qaysi mahsulot? Bir marta tanlang — keyingi safar
-            skaner o'zi taniydi.
+            <span className="font-mono font-semibold text-ink-950">{unknownCode}</span> — mahsulotni tanlang.
           </p>
           <input
             autoFocus
@@ -1035,9 +1007,6 @@ export default function Counter({ type }: Props) {
               <div className="p-6 text-center text-sm text-ink-400">Topilmadi</div>
             )}
           </div>
-          <p className="text-xs text-ink-400">
-            Ro'yxatda yo'qmi? Avval Mahsulotlar bo'limida qo'shing (shtrix-kod maydoniga skaner qiling).
-          </p>
         </div>
       </Modal>
     </Page>

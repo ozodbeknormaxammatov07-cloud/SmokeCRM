@@ -82,10 +82,7 @@ export default function ImportWizard({ open, onClose }: { open: boolean; onClose
         <div>
           {products.length > 0 && (
             <div className="mb-4 rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-800">
-              Bazada allaqachon {num(products.length)} ta mahsulot bor. Import ularni
-              <b> almashtirmaydi</b> — faqat yangi mahsulotlar qo'shiladi. Bazada bor
-              mahsulotlar (shtrix-kod yoki nomi+brendi bo'yicha) avtomatik tashlab ketiladi,
-              shuning uchun bir faylni ikki marta yuklasangiz ham takrorlanmaydi.
+              Mavjud {num(products.length)} ta mahsulot o'zgarmaydi. Faqat yangilari qo'shiladi.
             </div>
           )}
 
@@ -99,12 +96,11 @@ export default function ImportWizard({ open, onClose }: { open: boolean; onClose
             <div className="text-4xl mb-2"><FileSpreadsheet size={38} className="mx-auto" aria-hidden="true" /></div>
             <div className="font-semibold">Excel faylni tanlang</div>
             <p className="text-sm text-ink-500 mt-1">
-              .xlsx, .xls yoki .csv — har bir varaq (UzBat, Parliament, …) alohida o'qiladi
+              .xlsx, .xls, .csv
             </p>
           </label>
 
           <div className="mt-4 text-sm text-ink-500">
-            Fayl yo'qmi?{' '}
             <button onClick={downloadTemplate} className="font-semibold text-ink-900 underline">
               Bo'sh shablonni yuklab oling
             </button>
@@ -124,10 +120,6 @@ export default function ImportWizard({ open, onClose }: { open: boolean; onClose
                 onChange={(e) => setThreshold(Math.max(0, Number(e.target.value) || 0))}
               />
             </div>
-            <p className="text-xs text-ink-400 flex-1 min-w-[16rem]">
-              Faylda "minimal zaxira" ustuni bo'lmasa, shu qiymat ishlatiladi.
-              Varaq nomi brend sifatida olinadi.
-            </p>
           </div>
 
           {sheets.map((s) => {
@@ -249,10 +241,6 @@ export default function ImportWizard({ open, onClose }: { open: boolean; onClose
         <div className="text-center py-8">
           <div className="text-4xl mb-3"><CircleCheck size={38} className="mx-auto" aria-hidden="true" /></div>
           <h3 className="font-semibold text-lg">{num(result)} ta mahsulot qo'shildi</h3>
-          <p className="text-sm text-ink-500 mt-1 max-w-sm mx-auto">
-            Boshlang'ich qoldiqlar "Kirim" amali sifatida yozildi, shuning uchun ular
-            hisobotlarda ham ko'rinadi.
-          </p>
           <button className="btn-primary mt-5" onClick={close}>Yopish</button>
         </div>
       )}
