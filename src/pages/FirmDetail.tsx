@@ -143,7 +143,7 @@ export default function FirmDetail() {
       <div className="card overflow-hidden">
         <div className="p-4 border-b border-ink-200">
           <h2 className="font-semibold">Hisob-kitob</h2>
-          <p className="text-xs text-ink-400 mt-0.5">
+          <p className="hidden sm:block text-xs text-ink-400 mt-0.5">
             Har bir yetkazib berish va to'lov — sana bo'yicha, qoldiq bilan.
           </p>
         </div>

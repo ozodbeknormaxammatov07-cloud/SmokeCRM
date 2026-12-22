@@ -252,7 +252,7 @@ export default function Reports() {
             </button>
           ))}
         </div>
-        <p className="text-xs text-ink-400 mt-2">Bosing — hisobot shu narx turi bo'yicha filtrlanadi.</p>
+        <p className="hidden sm:block text-xs text-ink-400 mt-2">Bosing — hisobot shu narx turi bo'yicha filtrlanadi.</p>
       </div>
 
       <div className="card p-4 mt-4">
@@ -267,7 +267,7 @@ export default function Reports() {
 
       <section className="card p-4 mt-4">
         <h2 className="font-semibold mb-1">Tushum va foyda dinamikasi</h2>
-        <p className="text-xs text-ink-400 mb-3">Ikkalasi ham so'mda — bitta o'lchov o'qida</p>
+        <p className="hidden sm:block text-xs text-ink-400 mb-3">Ikkalasi ham so'mda — bitta o'lchov o'qida</p>
         <TrendChart data={series} />
       </section>
 

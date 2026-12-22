@@ -50,7 +50,7 @@ export default function Kassa() {
         <div className={`mt-1 text-4xl font-bold num tracking-tight ${expected < 0 ? 'text-red-600' : ''}`}>
           {money(expected)}
         </div>
-        <p className="text-xs text-ink-400 mt-2">
+        <p className="hidden sm:block text-xs text-ink-400 mt-2">
           Bu son to'g'ri bo'lishi uchun bankka yoki cho'ntakka chiqqan pulni "Chiqim" sifatida
           yozib boring.
         </p>

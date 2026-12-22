@@ -193,7 +193,7 @@ export default function Dashboard() {
         <div className="flex items-center justify-between px-4 py-3 border-b border-ink-200">
           <div>
             <h2 className="font-semibold">Buyurtma berish kerak</h2>
-            <p className="text-xs text-ink-400 mt-0.5">
+            <p className="hidden sm:block text-xs text-ink-400 mt-0.5">
               Qoldiq minimal zaxiradan kam yoki teng bo'lgan mahsulotlar
             </p>
           </div>
