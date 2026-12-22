@@ -1,3 +1,4 @@
+import { History, DatabaseBackup, Download } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useStore } from '../store'
 import {
@@ -160,7 +161,7 @@ export default function Reports() {
       actions={
         <>
           <label className="btn-ghost cursor-pointer">
-            ♻️ Tiklash
+            <History size={17} aria-hidden="true" /> Tiklash
             <input
               type="file"
               accept=".json"
@@ -172,8 +173,8 @@ export default function Reports() {
               }}
             />
           </label>
-          <button className="btn-ghost" onClick={backup} disabled={busy}>💾 Zaxira nusxa</button>
-          <button className="btn-primary" onClick={doExport} disabled={!txs.length}>⬇ Excel'ga eksport</button>
+          <button className="btn-ghost" onClick={backup} disabled={busy}><DatabaseBackup size={17} aria-hidden="true" /> Zaxira nusxa</button>
+          <button className="btn-primary" onClick={doExport} disabled={!txs.length}><Download size={17} aria-hidden="true" /> Excel'ga eksport</button>
         </>
       }
     >

@@ -1,3 +1,4 @@
+import { FileText, TriangleAlert } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, Navigate, useParams, useNavigate } from 'react-router-dom'
 import { useStore } from '../store'
@@ -104,7 +105,7 @@ export default function FirmDetail() {
 
         {worstOverdue > 0 && (
           <div className="chip bg-amber-50 text-amber-700 mt-2">
-            ⚠️ Eng eski to'lanmagan yetkazib berish — {worstOverdue} kun kechikkan
+            <TriangleAlert size={16} className="inline align-text-bottom" aria-hidden="true" /> Eng eski to'lanmagan yetkazib berish — {worstOverdue} kun kechikkan
           </div>
         )}
         {firm.payment_terms_days ? (
@@ -148,7 +149,7 @@ export default function FirmDetail() {
         {!rows.length ? (
           <div className="p-2">
             <Empty
-              icon="📄"
+              icon={FileText}
               title="Hali yozuv yo'q"
               hint="Kirim bo'limida shu firmani tanlab tovar qabul qiling — qarz shu yerda paydo bo'ladi."
             />

@@ -1,3 +1,4 @@
+import { Package, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useStore } from '../store'
 import { money, num, pct } from '../lib/format'
@@ -59,15 +60,15 @@ export function StockBadge({ level, stock }: { level: StockLevel; stock: number 
   )
 }
 
-export function Empty({ icon = '📦', title, hint, action }: {
-  icon?: string
+export function Empty({ icon: Icon = Package, title, hint, action }: {
+  icon?: LucideIcon
   title: string
   hint?: string
   action?: ReactNode
 }) {
   return (
     <div className="card p-10 text-center">
-      <div className="text-4xl mb-3">{icon}</div>
+      <Icon size={38} strokeWidth={1.6} className="mx-auto mb-3 text-ink-400" aria-hidden="true" />
       <div className="font-semibold">{title}</div>
       {hint && <p className="text-sm text-ink-500 mt-1 max-w-md mx-auto">{hint}</p>}
       {action && <div className="mt-4 flex justify-center">{action}</div>}
@@ -107,7 +108,7 @@ export function Modal({ open, onClose, title, children, wide }: {
         <div className="flex items-center justify-between px-5 py-4 border-b border-ink-200">
           <h2 className="font-semibold">{title}</h2>
           <button onClick={onClose} className="text-ink-400 hover:text-ink-900 text-xl leading-none px-1" aria-label="Yopish">
-            ×
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
         <div className="overflow-y-auto px-5 py-4">{children}</div>

@@ -1,3 +1,4 @@
+import { CircleCheck } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useStore } from '../store'
@@ -228,7 +229,7 @@ export default function Dashboard() {
           </div>
         ) : (
           <p className="p-8 text-center text-sm text-ink-400">
-            ✅ Hamma mahsulot yetarli — buyurtma kerak emas
+            <CircleCheck size={17} className="inline align-text-bottom" aria-hidden="true" /> Hamma mahsulot yetarli — buyurtma kerak emas
           </p>
         )}
       </section>

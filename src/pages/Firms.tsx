@@ -1,3 +1,4 @@
+import { Building2, TriangleAlert } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useStore } from '../store'
@@ -43,7 +44,7 @@ export default function Firms() {
     >
       {!suppliers.length ? (
         <Empty
-          icon="💼"
+          icon={Building2}
           title="Hali firma qo'shilmagan"
           hint="Tovar oladigan firmangizni qo'shing — qarz, yetkazib berish va to'lovlar shu yerda ko'rinadi."
           action={
@@ -91,7 +92,7 @@ export default function Firms() {
                   )}
                   {overdue > 0 && (
                     <div className="chip bg-amber-50 text-amber-700 mt-1">
-                      ⚠️ {overdue} kun kechikkan
+                      <TriangleAlert size={16} className="inline align-text-bottom" aria-hidden="true" /> {overdue} kun kechikkan
                     </div>
                   )}
                 </div>

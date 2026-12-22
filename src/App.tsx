@@ -1,3 +1,4 @@
+import { LayoutDashboard, ShoppingCart, PackagePlus, Package, Building2, ChartNoAxesCombined, Wallet, Users, Ellipsis, LogOut, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { NavLink, Route, Routes, Navigate, useLocation } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import type { JSX } from 'react'
@@ -18,15 +19,15 @@ import Login from './pages/Login'
 import ShopLogin from './pages/ShopLogin'
 import type { Capability } from './lib/types'
 
-const NAV: { to: string; label: string; icon: string; end?: boolean; cap?: Capability }[] = [
-  { to: '/', label: 'Boshqaruv', icon: '📊', end: true, cap: 'view-dashboard' },
-  { to: '/sotuv', label: 'Sotuv', icon: '🛒' },
-  { to: '/kirim', label: 'Kirim', icon: '📥', cap: 'receive-stock' },
-  { to: '/mahsulotlar', label: 'Mahsulotlar', icon: '📦' },
-  { to: '/firmalar', label: 'Firmalar', icon: '💼', cap: 'view-firms' },
-  { to: '/hisobot', label: 'Hisobot', icon: '📈', cap: 'view-reports' },
-  { to: '/kassa', label: 'Kassa', icon: '💵', cap: 'view-kassa' },
-  { to: '/xodimlar', label: 'Xodimlar', icon: '👥', cap: 'manage-staff' },
+const NAV: { to: string; label: string; icon: LucideIcon; end?: boolean; cap?: Capability }[] = [
+  { to: '/', label: 'Boshqaruv', icon: LayoutDashboard, end: true, cap: 'view-dashboard' },
+  { to: '/sotuv', label: 'Sotuv', icon: ShoppingCart },
+  { to: '/kirim', label: 'Kirim', icon: PackagePlus, cap: 'receive-stock' },
+  { to: '/mahsulotlar', label: 'Mahsulotlar', icon: Package },
+  { to: '/firmalar', label: 'Firmalar', icon: Building2, cap: 'view-firms' },
+  { to: '/hisobot', label: 'Hisobot', icon: ChartNoAxesCombined, cap: 'view-reports' },
+  { to: '/kassa', label: 'Kassa', icon: Wallet, cap: 'view-kassa' },
+  { to: '/xodimlar', label: 'Xodimlar', icon: Users, cap: 'manage-staff' },
 ]
 
 /** Redirects to Sotuv anyone who reaches a route their role can't use. */
@@ -54,7 +55,7 @@ export default function App() {
     return (
       <div className="min-h-screen grid place-items-center p-6">
         <div className="card p-6 max-w-md text-center">
-          <div className="text-3xl mb-3">⚠️</div>
+          <TriangleAlert size={32} className="mx-auto mb-3 text-amber-600" aria-hidden="true" />
           <h1 className="font-semibold mb-1">Bulutga ulanib bo'lmadi</h1>
           <p className="text-sm text-ink-500">{error}</p>
           <p className="text-xs text-ink-400 mt-3">
@@ -104,15 +105,16 @@ export default function App() {
                 }`
               }
             >
-              <span className="text-base">{n.icon}</span>
+              <n.icon size={19} strokeWidth={1.8} aria-hidden="true" />
               {n.label}
             </NavLink>
           ))}
         </nav>
         <button
           onClick={logout}
-          className="m-3 p-3 rounded-lg text-left hover:bg-ink-100 transition-colors"
+          className="relative m-3 p-3 pr-10 rounded-lg text-left hover:bg-ink-100 transition-colors"
         >
+          <LogOut size={18} className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-500" aria-hidden="true" />
           <div className="text-sm font-semibold truncate">{actor.name}</div>
           <div className="text-xs text-ink-400">
             {actor.role === 'admin' ? 'Administrator' : 'Kassir'} · chiqish
@@ -123,8 +125,8 @@ export default function App() {
       {/* Top bar — mobile */}
       <header className="sm:hidden sticky top-0 z-30 bg-white border-b border-ink-200 px-4 h-14 flex items-center justify-between">
         <div className="font-bold tracking-tight">Tamaki Savdo</div>
-        <button onClick={logout} className="text-xs font-semibold text-ink-500">
-          {actor.name} · chiqish
+        <button onClick={logout} className="flex items-center gap-2 text-xs font-semibold text-ink-500">
+          <LogOut size={16} aria-hidden="true" /> {actor.name} · chiqish
         </button>
       </header>
 
@@ -171,7 +173,7 @@ function MobileNav({ nav, onLogout, who }: { nav: NavItem[]; onLogout: () => voi
 
   const tab = (active: boolean) =>
     `flex flex-col items-center justify-center gap-0.5 h-16 text-[11px] font-semibold transition-colors ${
-      active ? 'text-ink-950' : 'text-ink-400'
+      active ? 'text-ink-950' : 'text-ink-500'
     }`
 
   return (
@@ -194,7 +196,7 @@ function MobileNav({ nav, onLogout, who }: { nav: NavItem[]; onLogout: () => voi
                     }`
                   }
                 >
-                  <span className="text-xl">{n.icon}</span>
+                  <n.icon size={22} strokeWidth={1.9} aria-hidden="true" />
                   {n.label}
                 </NavLink>
               ))}
@@ -203,7 +205,7 @@ function MobileNav({ nav, onLogout, who }: { nav: NavItem[]; onLogout: () => voi
               onClick={onLogout}
               className="mx-4 mt-3 w-[calc(100%-2rem)] h-12 rounded-xl border border-ink-200 text-sm font-semibold text-ink-600"
             >
-              {who} · chiqish
+              <LogOut size={16} className="inline mr-2" aria-hidden="true" />{who} · chiqish
             </button>
           </div>
         </div>
@@ -215,13 +217,13 @@ function MobileNav({ nav, onLogout, who }: { nav: NavItem[]; onLogout: () => voi
       >
         {main.map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => tab(isActive && !open)}>
-            <span className="text-xl">{n.icon}</span>
+            <n.icon size={22} strokeWidth={1.9} aria-hidden="true" />
             <span className="truncate max-w-full px-1">{n.label}</span>
           </NavLink>
         ))}
         {!!more.length && (
           <button onClick={() => setOpen((o) => !o)} className={tab(open || moreActive)}>
-            <span className="text-xl">☰</span>
+            <Ellipsis size={22} aria-hidden="true" />
             Yana
           </button>
         )}

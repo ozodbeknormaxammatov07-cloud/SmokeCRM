@@ -1,3 +1,4 @@
+import { FileSpreadsheet, CircleCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useStore } from '../store'
 import {
@@ -95,7 +96,7 @@ export default function ImportWizard({ open, onClose }: { open: boolean; onClose
               className="hidden"
               onChange={(e) => { const f = e.target.files?.[0]; if (f) void onFile(f) }}
             />
-            <div className="text-4xl mb-2">📄</div>
+            <div className="text-4xl mb-2"><FileSpreadsheet size={38} className="mx-auto" aria-hidden="true" /></div>
             <div className="font-semibold">Excel faylni tanlang</div>
             <p className="text-sm text-ink-500 mt-1">
               .xlsx, .xls yoki .csv — har bir varaq (UzBat, Parliament, …) alohida o'qiladi
@@ -246,7 +247,7 @@ export default function ImportWizard({ open, onClose }: { open: boolean; onClose
 
       {step === 'done' && (
         <div className="text-center py-8">
-          <div className="text-4xl mb-3">✅</div>
+          <div className="text-4xl mb-3"><CircleCheck size={38} className="mx-auto" aria-hidden="true" /></div>
           <h3 className="font-semibold text-lg">{num(result)} ta mahsulot qo'shildi</h3>
           <p className="text-sm text-ink-500 mt-1 max-w-sm mx-auto">
             Boshlang'ich qoldiqlar "Kirim" amali sifatida yozildi, shuning uchun ular

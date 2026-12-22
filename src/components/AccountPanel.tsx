@@ -1,3 +1,4 @@
+import { Cloud } from 'lucide-react'
 import { useState } from 'react'
 import { useStore } from '../store'
 
@@ -26,7 +27,7 @@ export default function AccountPanel() {
   return (
     <section className="card p-4 mt-4">
       <h2 className="font-semibold flex items-center gap-2">
-        ☁️ Do'kon hisobi
+        <Cloud size={17} aria-hidden="true" /> Do'kon hisobi
         <span className="chip bg-emerald-50 text-emerald-700">Ulangan</span>
       </h2>
       <div className="flex flex-wrap items-center justify-between gap-3 mt-3">

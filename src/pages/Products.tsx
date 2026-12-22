@@ -1,3 +1,4 @@
+import { FileSpreadsheet, Download } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useStore } from '../store'
 import { createProduct, updateProduct, deleteProduct, adjustStock } from '../lib/db'
@@ -50,9 +51,9 @@ export default function Products() {
       actions={
         manage ? (
           <>
-            <button className="btn-ghost" onClick={() => setImportOpen(true)}>📄 Excel import</button>
+            <button className="btn-ghost" onClick={() => setImportOpen(true)}><FileSpreadsheet size={17} aria-hidden="true" /> Excel import</button>
             <button className="btn-ghost" onClick={() => exportProducts(products)} disabled={!products.length}>
-              ⬇ Eksport
+              <Download size={17} aria-hidden="true" /> Eksport
             </button>
             <button className="btn-primary" onClick={() => setEditing('new')}>+ Mahsulot</button>
           </>

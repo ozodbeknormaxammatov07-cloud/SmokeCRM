@@ -1,3 +1,4 @@
+import { ClipboardList } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useStore } from '../store'
@@ -65,7 +66,7 @@ export default function Orders() {
     >
       {!orders.length ? (
         <Empty
-          icon="📋"
+          icon={ClipboardList}
           title="Hali buyurtma yo'q"
           hint="Firmaga buyurtma bering — tovar kelganda Kirim bo'limida qabul qilasiz."
           action={

@@ -1,3 +1,4 @@
+import { Camera, ScanBarcode, ShoppingCart, Search, X } from 'lucide-react'
 import { useMemo, useRef, useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useStore } from '../store'
@@ -526,10 +527,11 @@ export default function Counter({ type }: Props) {
         {/* Picker */}
         <div className="card overflow-hidden">
           <div className="p-3 border-b border-ink-200 space-y-2">
-            <div className="flex gap-2">
+            <div className="relative flex gap-2">
+              <Search size={18} className="absolute top-4 left-3 text-ink-400 pointer-events-none" aria-hidden="true" />
               <input
                 ref={searchRef}
-                className="field min-w-0 flex-1 h-12 text-base"
+                className="field min-w-0 flex-1 h-12 pl-10 text-base placeholder:text-sm sm:placeholder:text-base"
                 placeholder="Mahsulot nomi yoki shtrix-kod…"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
@@ -548,19 +550,17 @@ export default function Counter({ type }: Props) {
                 autoComplete="off"
               />
               <button type="button" aria-label="Kamerada skanerlash" title="Kamerada skanerlash"
-                className="grid place-items-center h-12 w-12 shrink-0 rounded-xl bg-ink-900 text-white hover:bg-ink-700"
+                className="inline-flex items-center justify-center gap-2 h-12 w-12 md:w-auto md:px-4 text-sm font-semibold shrink-0 rounded-xl bg-ink-900 text-white hover:bg-ink-700"
                 onClick={() => setCameraOpen(true)}>
-                <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none"
-                  stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M3 8V4h4m10 0h4v4M3 16v4h4m10 0h4v-4M7 9v6m3-6v6m4-6v6m3-6v6" />
-                </svg>
+                <Camera aria-hidden="true" size={22} />
+                <span className="hidden md:inline">Skanerlash</span>
               </button>
             </div>
             {cameraOpen && <CameraScanner onClose={() => setCameraOpen(false)}
               onScan={code => { setCameraOpen(false); onScan(code) }} />}
             {lastScan && (
               <div className={`text-xs font-medium truncate ${lastScan.ok ? 'text-emerald-700' : 'text-red-600'}`}>
-                📷 <span className="font-mono">{lastScan.code}</span> · {lastScan.msg}
+                <ScanBarcode className="inline mr-1" aria-hidden="true" size={16} /><span className="font-mono">{lastScan.code}</span> · {lastScan.msg}
               </div>
             )}
             <div className="flex gap-1.5 overflow-x-auto pb-0.5">
@@ -620,7 +620,7 @@ export default function Counter({ type }: Props) {
         {/* Cart */}
         <div ref={cartRef} className="card p-4 lg:sticky lg:top-5 scroll-mt-16">
           <div className="flex items-baseline justify-between mb-3">
-            <h2 className="font-semibold">Savat</h2>
+            <h2 className="flex items-center gap-2 font-semibold"><ShoppingCart size={18} aria-hidden="true" />Savat</h2>
             {!!lines.length && (
               <button onClick={clearCart} className="text-xs font-semibold text-ink-400 hover:text-red-600">
                 Tozalash
@@ -653,7 +653,7 @@ export default function Counter({ type }: Props) {
                         className="text-ink-300 hover:text-red-600 text-lg leading-none"
                         aria-label="O'chirish"
                       >
-                        ×
+                        <X size={16} aria-hidden="true" />
                       </button>
                     </div>
 
@@ -856,7 +856,7 @@ export default function Counter({ type }: Props) {
           onClick={() => cartRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
           className={`sm:hidden fixed inset-x-3 z-30 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] h-14 rounded-xl shadow-lg px-4 flex items-center justify-between text-white ${isSale ? 'bg-ink-950' : 'bg-emerald-600'}`}
         >
-          <span className="text-sm font-semibold">🛒 {num(units)} dona</span>
+          <span className="text-sm font-semibold"><ShoppingCart className="inline mr-1" aria-hidden="true" size={17} />{num(units)} dona</span>
           <span className="flex items-center gap-2">
             <span className="font-bold num">{money(total)}</span>
             <span className="text-sm">→</span>

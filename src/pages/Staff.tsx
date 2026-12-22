@@ -1,3 +1,4 @@
+import { Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useStore } from '../store'
 import { Page, Empty, Modal } from '../components/ui'
@@ -32,7 +33,7 @@ export default function Staff() {
       actions={<button className="btn-primary" onClick={() => setAdding(true)}>+ Xodim</button>}
     >
       {!rows.length ? (
-        <Empty icon="👥" title="Xodim yo'q" hint="Yangi xodim qo'shing." />
+        <Empty icon={Users} title="Xodim yo'q" hint="Yangi xodim qo'shing." />
       ) : (
         <div className="card divide-y divide-ink-100 overflow-hidden">
           {rows.map((a) => (
