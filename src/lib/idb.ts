@@ -386,6 +386,7 @@ async function fetchAll(table: string, uid: string): Promise<Record<string, unkn
 
 // `ready` gates every `tx` until the first hydrate has finished, so no query ever runs against
 // a half-loaded cache. It resolves immediately when there is no cloud (the test harness).
+let loadGeneration = 0
 let ready: Promise<void> = Promise.resolve()
 let channel: ReturnType<NonNullable<typeof supabase>['channel']> | null = null
 
@@ -393,28 +394,35 @@ let channel: ReturnType<NonNullable<typeof supabase>['channel']> | null = null
 export async function startCloud(uid: string): Promise<void> {
   if (!supabase) return
   shopUid = uid
+  const generation = ++loadGeneration
   ready = (async () => {
-    for (const store of ALL_STORES) {
+    // Fetch tables concurrently, keeping each table's pages in order. Publish only
+    // a complete snapshot, and discard results if the shop changed during loading.
+    const snapshot = await Promise.all(ALL_STORES.map(async store => {
       const rows = await fetchAll(TABLE[store], uid)
-      const map = cache[store]
-      map.clear()
+      const map = new Map<string, Row>()
       for (const raw of rows) {
         const row = mapRow(store, raw)
         map.set(row.id, row)
       }
-    }
+      return { store, map }
+    }))
+    if (generation !== loadGeneration) return
+    for (const { store, map } of snapshot) cache[store] = map
     recomputeAllStock()
     notify()
   })()
   await ready
+  if (generation !== loadGeneration) return
 
   channel = supabase.channel('shop')
   for (const store of ALL_STORES) {
     channel.on(
       'postgres_changes',
       { event: '*', schema: 'public', table: TABLE[store] },
-      (payload: { eventType: string; new: Record<string, unknown>; old: Record<string, unknown> }) =>
-        applyRemote(store, payload),
+      (payload: { eventType: string; new: Record<string, unknown>; old: Record<string, unknown> }) => {
+        if (generation === loadGeneration) applyRemote(store, payload)
+      },
     )
   }
   channel.subscribe()
@@ -422,11 +430,14 @@ export async function startCloud(uid: string): Promise<void> {
 
 /** Drops the cache and the subscription — on sign-out, so the next shop starts clean. */
 export async function stopCloud(): Promise<void> {
+  loadGeneration++
   shopUid = null
   ready = Promise.resolve()
-  if (channel) { await supabase?.removeChannel(channel); channel = null }
+  const previous = channel
+  channel = null
   for (const store of ALL_STORES) cache[store].clear()
   notify()
+  if (previous) await supabase?.removeChannel(previous)
 }
 
 function applyRemote(

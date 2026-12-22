@@ -19,3 +19,4 @@ jobs:
       - run: npm run build
       - run: npm run e2e
       - run: node scripts/verify-backup.mjs --self-test
+      - run: node tests/cloud.mjs
