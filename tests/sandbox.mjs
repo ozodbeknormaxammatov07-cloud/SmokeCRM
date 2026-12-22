@@ -33,7 +33,7 @@ export async function sandbox(headless = true) {
     const path = pathname === '/' ? '/index.html' : pathname
     if (files.has(path)) return route.fulfill({
       body: Buffer.from(files.get(path)),
-      contentType: path.endsWith('.js') ? 'application/javascript' : path.endsWith('.css') ? 'text/css' : 'text/html'
+      contentType: path.endsWith('.wasm') ? 'application/wasm' : path.endsWith('.js') ? 'application/javascript' : path.endsWith('.css') ? 'text/css' : 'text/html'
     })
     const user = {id:'test-shop',email:'shop@example.invalid'}
     if (path === '/auth/v1/token' && req.postDataJSON().email === user.email)

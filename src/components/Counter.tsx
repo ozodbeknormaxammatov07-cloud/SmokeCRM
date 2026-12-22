@@ -8,6 +8,7 @@ import { outstandingLines } from '../lib/payables'
 import { money, num, parseNum, isoDay, startOfDay } from '../lib/format'
 import { stockLevel, priceFor } from '../lib/analytics'
 import { Page, StockBadge, Empty, Modal } from './ui'
+import CameraScanner from './CameraScanner'
 import QtyPicker from './QtyPicker'
 import type { CartLine, Product, TxType, SalePaymentMethod, Transaction, Delivery, PriceType } from '../lib/types'
 
@@ -204,7 +205,8 @@ export default function Counter({ type }: Props) {
     }
   }
 
-  useGlobalScanner(onScan, !unknownCode && !pick, setQ)
+  const [cameraOpen, setCameraOpen] = useState(false)
+  useGlobalScanner(onScan, !cameraOpen && !unknownCode && !pick, setQ)
 
   const linkResults = useMemo(() => {
     const needle = linkQ.trim().toLowerCase()
@@ -524,26 +526,38 @@ export default function Counter({ type }: Props) {
         {/* Picker */}
         <div className="card overflow-hidden">
           <div className="p-3 border-b border-ink-200 space-y-2">
-            <input
-              ref={searchRef}
-              className="field h-12 text-base"
-              placeholder="Mahsulot nomi yoki shtrix-kod…"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key !== 'Enter' && e.code !== 'NumpadEnter' && e.key !== 'Tab') return
-                const value = e.currentTarget.value.trim()
-                if (!value) return
-                if (looksLikeBarcode(value) || findByBarcode(products, value)) {
-                  e.preventDefault()
-                  return onScan(value)
-                }
-                // Preserve normal Tab navigation for text searches.
-                if (e.key !== 'Tab' && results.length) add(results[0])
-              }}
-              inputMode="search"
-              autoComplete="off"
-            />
+            <div className="flex gap-2">
+              <input
+                ref={searchRef}
+                className="field min-w-0 flex-1 h-12 text-base"
+                placeholder="Mahsulot nomi yoki shtrix-kod…"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter' && e.code !== 'NumpadEnter' && e.key !== 'Tab') return
+                  const value = e.currentTarget.value.trim()
+                  if (!value) return
+                  if (looksLikeBarcode(value) || findByBarcode(products, value)) {
+                    e.preventDefault()
+                    return onScan(value)
+                  }
+                  // Preserve normal Tab navigation for text searches.
+                  if (e.key !== 'Tab' && results.length) add(results[0])
+                }}
+                inputMode="search"
+                autoComplete="off"
+              />
+              <button type="button" aria-label="Kamerada skanerlash" title="Kamerada skanerlash"
+                className="grid place-items-center h-12 w-12 shrink-0 rounded-xl bg-ink-900 text-white hover:bg-ink-700"
+                onClick={() => setCameraOpen(true)}>
+                <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M3 8V4h4m10 0h4v4M3 16v4h4m10 0h4v-4M7 9v6m3-6v6m4-6v6m3-6v6" />
+                </svg>
+              </button>
+            </div>
+            {cameraOpen && <CameraScanner onClose={() => setCameraOpen(false)}
+              onScan={code => { setCameraOpen(false); onScan(code) }} />}
             {lastScan && (
               <div className={`text-xs font-medium truncate ${lastScan.ok ? 'text-emerald-700' : 'text-red-600'}`}>
                 📷 <span className="font-mono">{lastScan.code}</span> · {lastScan.msg}

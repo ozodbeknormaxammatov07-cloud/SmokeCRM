@@ -1,3 +1,4 @@
+import { checkCamera } from './camera.mjs'
 import { sandbox, origin } from './sandbox.mjs'
 import * as XLSX from 'xlsx'
 import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs'
@@ -111,6 +112,7 @@ try {
 
   // ---------------------------------------------------------------- 4
   await nav('Sotuv')
+  await checkCamera(page, nav)
   await page.locator('input[placeholder*="shtrix-kod"]').fill('Winston Blue')
   await page.waitForTimeout(250)
   await page.locator('button:has-text("Winston Blue")').first().click()
@@ -130,7 +132,7 @@ try {
 
   await page.getByRole('button', { name: 'Sotuvni tasdiqlash' }).click()
   await page.waitForTimeout(250)
-  const t = await toast()
+  const t = await page.locator('.fixed.bottom-20 div').filter({ hasText: 'Sotuv saqlandi' }).first().innerText()
   await shot('05-sale-confirmed')
   log(t.includes('Sotuv saqlandi') ? '✅' : '❌', 'Confirm the sale',
     `toast: "${t.replace(/\n/g, ' ')}"`)
