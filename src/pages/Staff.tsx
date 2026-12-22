@@ -1,3 +1,4 @@
+import PasswordField from '../components/PasswordField'
 import { Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useStore } from '../store'
@@ -129,9 +130,7 @@ function AddStaff({ onClose, onDone, onErr }: {
         ))}
       </div>
 
-      <label className="label">Parol</label>
-      <input
-        className="field" type="password" value={password}
+      <PasswordField label="Parol" value={password}
         onChange={(e) => setPassword(e.target.value)} autoComplete="new-password"
       />
 
@@ -163,9 +162,7 @@ function ResetPassword({ account, onClose, onDone, onErr }: {
 
   return (
     <Modal open onClose={onClose} title={`Parol — ${account.name}`}>
-      <label className="label">Yangi parol</label>
-      <input
-        className="field" type="password" value={password}
+      <PasswordField label="Yangi parol" value={password}
         onChange={(e) => setPassword(e.target.value)} autoFocus autoComplete="new-password"
       />
       <button className="btn-primary w-full mt-5" onClick={save} disabled={busy}>

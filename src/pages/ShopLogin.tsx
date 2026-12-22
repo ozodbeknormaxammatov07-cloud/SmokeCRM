@@ -1,3 +1,4 @@
+import PasswordField from '../components/PasswordField'
 import { useState } from 'react'
 import { useStore } from '../store'
 import { signIn, signUp } from '../lib/supabase'
@@ -16,6 +17,7 @@ export default function ShopLogin() {
   const [err, setErr] = useState('')
 
   const submit = async () => {
+    if (busy) return
     if (!email.trim() || !password) {
       setErr('Email va parolni kiriting')
       return
@@ -42,7 +44,7 @@ export default function ShopLogin() {
 
   return (
     <div className="min-h-screen grid place-items-center p-6">
-      <div className="card p-6 w-full max-w-sm">
+      <form className="card p-6 w-full max-w-sm" onSubmit={e => { e.preventDefault(); void submit() }}>
         <div className="text-center mb-5">
           <div className="font-bold text-lg tracking-tight">Tamaki Savdo</div>
           <div className="text-sm text-ink-500 mt-0.5">
@@ -50,42 +52,41 @@ export default function ShopLogin() {
           </div>
         </div>
 
-        <label className="label">Email</label>
+        <label className="label" htmlFor="shop-username">Email</label>
         <input
-          className="field mb-3"
+          id="shop-username" name="shop-username" className="field mb-3"
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           autoFocus
-          autoComplete="username"
+          autoComplete="section-shop username"
           placeholder="dokon@example.com"
         />
 
-        <label className="label">Parol</label>
-        <input
-          className="field"
-          type="password"
+        <PasswordField
+          key={mode}
+          name="shop-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && submit()}
           autoComplete={mode === 'up' ? 'new-password' : 'current-password'}
           placeholder={mode === 'up' ? 'kamida 6 ta belgi' : ''}
         />
 
         {err && <p className="text-sm text-red-600 mt-3">{err}</p>}
 
-        <button className="btn-primary w-full mt-5" onClick={submit} disabled={busy}>
+        <button className="btn-primary w-full mt-5" type="submit" disabled={busy}>
           {busy ? '…' : mode === 'up' ? "Yaratish va kirish" : 'Kirish'}
         </button>
 
         <button
+          type="button"
           className="w-full text-xs font-semibold text-ink-500 hover:text-ink-900 mt-4"
-          onClick={() => { setErr(''); setMode(mode === 'in' ? 'up' : 'in') }}
+          onClick={() => { setErr(''); setPassword(''); setMode(mode === 'in' ? 'up' : 'in') }}
         >
           {mode === 'in' ? "Yangi do'kon? Hisob yarating" : 'Hisobingiz bormi? Kiring'}
         </button>
 
-      </div>
+      </form>
     </div>
   )
 }

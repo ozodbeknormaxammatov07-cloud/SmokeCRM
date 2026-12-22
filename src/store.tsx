@@ -49,9 +49,9 @@ export interface Store {
   needsSetup: boolean
   /** Who stamps each ledger write. Derived from the signed-in staff member. */
   actor: Actor
-  login: (name: string, password: string) => Promise<boolean>
+  login: (name: string, password: string, remember?: boolean) => Promise<boolean>
   logout: () => void
-  createFirstAdmin: (name: string, password: string) => Promise<boolean>
+  createFirstAdmin: (name: string, password: string, remember?: boolean) => Promise<boolean>
   toast: (msg: string, kind?: 'ok' | 'err') => void
   toasts: { id: number; msg: string; kind: 'ok' | 'err' }[]
 }
@@ -59,7 +59,15 @@ export interface Store {
 /** Exported for the dev-only mobile preview (dev/preview.html); the app itself uses StoreProvider. */
 export const Ctx = createContext<Store | null>(null)
 
-const SESSION_KEY = 'ts.session'
+const LEGACY_SESSION = 'ts.session'
+const sessionKey = (uid: string) => 'ts.session.' + uid
+
+// Remember only a staff reference. The shop must authenticate and load the account first.
+function rememberStaff(uid: string, id: string | null) {
+  if (id) localStorage.setItem(sessionKey(uid), id)
+  else localStorage.removeItem(sessionKey(uid))
+  localStorage.removeItem(LEGACY_SESSION)
+}
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [shopSession, setShopSession] = useState<Session | null>(null)
@@ -77,35 +85,39 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [needsSetup, setNeedsSetup] = useState(false)
   const [toasts, setToasts] = useState<{ id: number; msg: string; kind: 'ok' | 'err' }[]>([])
 
-  const login = useCallback(async (name: string, password: string) => {
+  const uid = shopSession?.user.id ?? null
+
+  const login = useCallback(async (name: string, password: string, remember = true) => {
+    if (!uid) return false
     const a = await authLogin(name, password)
     if (!a) return false
-    localStorage.setItem(SESSION_KEY, a.id)
+    rememberStaff(uid, remember ? a.id : null)
     setAccount(a)
     setNeedsSetup(false)
     return true
-  }, [])
+  }, [uid])
 
   const logout = useCallback(() => {
-    localStorage.removeItem(SESSION_KEY)
+    if (uid) rememberStaff(uid, null)
     setAccount(null)
-  }, [])
+  }, [uid])
 
-  const createFirstAdmin = useCallback(async (name: string, password: string) => {
+  const createFirstAdmin = useCallback(async (name: string, password: string, remember = true) => {
+    if (!uid) return false
     if (await hasAnyAccount()) return false // never mint a second "first" admin
     const a = await createAccount({ name, role: 'admin', password })
-    localStorage.setItem(SESSION_KEY, a.id)
+    rememberStaff(uid, remember ? a.id : null)
     setAccount(a)
     setNeedsSetup(false)
     return true
-  }, [])
+  }, [uid])
 
   const signOutShop = useCallback(async () => {
     // Drop the staff actor as well, so the next shop to sign in starts at its own staff login.
-    localStorage.removeItem(SESSION_KEY)
+    if (uid) rememberStaff(uid, null)
     setAccount(null)
     await signOut()
-  }, [])
+  }, [uid])
 
   const toast = useCallback((msg: string, kind: 'ok' | 'err' = 'ok') => {
     const id = Date.now() + Math.random()
@@ -129,7 +141,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => { cancelled = true; sub?.data.subscription.unsubscribe() }
   }, [])
 
-  const uid = shopSession?.user.id ?? null
 
   // With a shop signed in: load the whole shop into memory once, open the live views, and
   // resolve who (which staff member) is at the till. Signing out tears all of that down.
@@ -148,6 +159,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setReady(false)
     setError(null)
 
+    setAccount(null)
     startCloud(uid)
       .then(async () => {
         if (cancelled) return
@@ -166,12 +178,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const anyAccount = await hasAnyAccount()
         if (cancelled) return
         setNeedsSetup(!anyAccount)
-        const sid = localStorage.getItem(SESSION_KEY)
+        const sid = localStorage.getItem(sessionKey(uid)) ?? localStorage.getItem(LEGACY_SESSION)
         if (sid) {
           const a = await getAccount(sid)
           if (cancelled) return
           if (a) setAccount(a)
-          else localStorage.removeItem(SESSION_KEY)
+          if (!a || localStorage.getItem(LEGACY_SESSION)) rememberStaff(uid, a?.id ?? null)
         }
         setReady(true)
       })

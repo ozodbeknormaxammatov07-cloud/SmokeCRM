@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import { checkCamera } from './camera.mjs'
 import { sandbox, origin } from './sandbox.mjs'
 import * as XLSX from 'xlsx'
@@ -12,6 +13,15 @@ mkdirSync(SHOTS, { recursive: true })
 let step = 0
 const log = (icon, what, saw) => console.log(`${icon} ${++step}. ${what}\n      → ${saw}`)
 const problems = []
+
+async function checkEye() {
+  const input = page.locator('input[type=password]')
+  const original = await input.inputValue()
+  await page.getByRole('button', {name: "Parolni ko'rsatish"}).click()
+  assert.equal(await page.locator('input[type=text]').inputValue(), original)
+  await page.getByRole('button', {name: 'Parolni yashirish'}).click()
+  assert.equal(await input.inputValue(), original)
+}
 
 // A deliberately messy shop file: title row above the headers, Uzbek headers,
 // prices stored as text with spaces, and a "Jami" total row at the bottom.
@@ -51,11 +61,14 @@ try {
   await page.goto(URL)
   await page.locator('input[type=email]').fill('shop@example.invalid')
   await page.locator('input[type=password]').fill('test-password')
+  await checkEye()
   await page.getByRole('button',{name:'Kirish',exact:true}).click()
   await page.getByText('Birinchi administrator').first().waitFor()
+  assert.ok(await page.getByRole('checkbox', {name: 'Meni eslab qolish'}).isChecked())
   const atSetup = await page.getByText('Birinchi administrator').isVisible().catch(() => false)
   await page.locator('input').first().fill('Boss')
   await page.locator('input[type=password]').fill('boss123')
+  await checkEye()
   await page.getByRole('button', { name: /Yaratish va kirish/ }).click()
   await page.waitForTimeout(250)
   log(atSetup ? '✅' : '❌', 'Create the first administrator on a cold start',
@@ -381,6 +394,7 @@ try {
   await page.locator('input').first().fill('Dilnoza')
   await page.getByRole('button', { name: 'Kassir' }).click()
   await page.locator('input[type=password]').fill('kassa123')
+  await checkEye()
   await page.getByRole('button', { name: 'Saqlash' }).click()
   await page.waitForTimeout(250)
   log('✅', 'admin creates a cashier account', 'Dilnoza (Kassir) added in Xodimlar')
@@ -404,14 +418,23 @@ try {
   await page.setViewportSize({ width: 1280, height: 900 })
   await nav('Xodimlar')
 
+  await page.getByRole('button', {name:'Parolni almashtirish'}).first().click()
+  await checkEye()
+  await page.keyboard.press('Escape')
   // Log out, log in as the cashier.
   await page.getByText('Boss').first().click()          // sidebar user -> logout
   await page.waitForTimeout(250)
+  await page.reload()
+  await page.getByText('Tizimga kirish').waitFor()
   await page.locator('input').first().fill('Dilnoza')
   await page.locator('input[type=password]').fill('kassa123')
+  await checkEye()
   await page.getByRole('button', { name: 'Kirish' }).click()
   await page.waitForTimeout(250)
 
+  await page.locator('aside').waitFor()
+  await page.reload()
+  await page.locator('aside').getByText('Dilnoza').waitFor()
   const cashierNav = await page.locator('aside nav').innerText().catch(() => '')
   const hidesAdmin = !/Firmalar|Hisobot|Kirim|Boshqaruv|Xodimlar|Kassa/.test(cashierNav)
   await shot('16-cashier-view')
@@ -445,6 +468,15 @@ try {
     `bottom tab bar appears, till screen usable one-handed`)
   if (!bottomNav) problems.push('Mobile bottom nav did not appear at 390px')
 
+  await page.locator('header:visible').getByRole('button', {name:/chiqish/}).click()
+  await page.getByLabel('Ism', {exact:true}).fill('Dilnoza')
+  await page.locator('input[type=password]').fill('kassa123')
+  await page.getByRole('checkbox').uncheck()
+  await page.locator('input[type=password]').press('Enter')
+  await page.locator('h1:visible').waitFor()
+  await page.reload()
+  await page.getByText('Tizimga kirish').waitFor()
+  console.log('PASS visibility toggles, session restore, logout and remember opt-out')
 } catch (e) {
   console.log((await page.locator('body').innerText()).slice(-550),e.stack)
   problems.push(`THREW: ${e.message}`)
