@@ -71,14 +71,18 @@ export default function Dashboard() {
     <Page
       title="Boshqaruv paneli"
       subtitle={`${range.label} uchun ko'rsatkichlar`}
+      fullWidthMobileActions
       actions={
-        <div className="flex gap-1 p-1 bg-ink-100 rounded-lg">
+        <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto sm:gap-1 sm:p-1 sm:bg-ink-100 sm:rounded-lg">
           {RANGES.map((r) => (
             <button
               key={r.key}
+              aria-pressed={rangeKey === r.key}
               onClick={() => setRangeKey(r.key)}
-              className={`px-3 h-10 sm:h-8 rounded-md text-xs font-semibold transition-colors ${
-                rangeKey === r.key ? 'bg-white text-ink-950 shadow-sm' : 'text-ink-500'
+              className={`px-3 h-11 sm:h-8 rounded-lg sm:rounded-md border sm:border-0 text-sm sm:text-xs font-semibold transition-colors ${
+                rangeKey === r.key
+                  ? 'bg-ink-950 border-ink-950 text-white shadow-sm sm:bg-white sm:text-ink-950'
+                  : 'bg-white border-ink-200 text-ink-600 sm:bg-transparent sm:text-ink-500'
               }`}
             >
               {r.label}

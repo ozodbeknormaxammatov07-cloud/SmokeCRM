@@ -4,10 +4,11 @@ import { useStore } from '../store'
 import { money, num, pct } from '../lib/format'
 import type { StockLevel } from '../lib/analytics'
 
-export function Page({ title, subtitle, actions, children }: {
+export function Page({ title, subtitle, actions, fullWidthMobileActions, children }: {
   title: string
   subtitle?: string
   actions?: ReactNode
+  fullWidthMobileActions?: boolean
   children: ReactNode
 }) {
   return (
@@ -17,7 +18,7 @@ export function Page({ title, subtitle, actions, children }: {
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight">{title}</h1>
           {subtitle && <p className="text-sm text-ink-500 mt-0.5">{subtitle}</p>}
         </div>
-        {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+        {actions && <div className={`flex flex-wrap gap-2 ${fullWidthMobileActions ? "w-full sm:w-auto" : ""}`}>{actions}</div>}
       </header>
       {children}
     </div>
