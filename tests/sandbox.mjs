@@ -9,6 +9,7 @@ export async function sandbox(headless = true) {
   db.exec('CREATE TABLE records (store TEXT, id TEXT, body TEXT, PRIMARY KEY(store,id))')
   const put = db.prepare('INSERT OR REPLACE INTO records VALUES (?,?,?)')
   const read = db.prepare('SELECT body FROM records WHERE store=? ORDER BY rowid LIMIT ? OFFSET ?')
+  process.env.VITE_CUSTOMER_CREDIT = 'true'
   process.env.VITE_SUPABASE_URL = origin
   process.env.VITE_SUPABASE_PUBLISHABLE_KEY = 'test-only'
   const bundle = await build({

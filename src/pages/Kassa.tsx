@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+import { debtCash } from '../lib/debts'
 import { useMemo, useState } from 'react'
 import { useStore } from '../store'
 import { Page, Modal } from '../components/ui'
@@ -13,19 +15,24 @@ const KIND_LABEL: Record<CashMovementKind, string> = {
 }
 
 export default function Kassa() {
-  const { recent, payments, movements, actor, toast } = useStore()
+  const { ledger, entries, debtors, payments, movements, actor, toast } = useStore()
   const [modal, setModal] = useState<'in' | 'out' | null>(null)
   const [counting, setCounting] = useState(false)
 
-  // `recent` holds the latest 300 transactions — enough for a live drawer at shop scale.
   const expected = useMemo(
-    () => drawerBalance(recent, payments, movements),
-    [recent, payments, movements],
+    () => drawerBalance(ledger, payments, movements, entries),
+    [ledger, payments, movements, entries],
   )
-  const sales = cashFromSales(recent)
+  const sales = cashFromSales(ledger)
+  const receipts = debtCash(entries)
   const firms = cashToFirms(payments)
   const manual = cashMovementsTotal(movements)
-  const rows = liveMovements(movements).sort((a, b) => b.ts - a.ts)
+  const rows = useMemo(() => {
+    const names = new Map(debtors.map(d => [d.id, d.name]))
+    const receipts = entries.filter(e => !e.voided && e.kind === 'payment' && e.method === 'cash')
+      .map(e => ({...e, reason: names.get(e.debtor_id) ?? 'Mijoz'}))
+    return [...liveMovements(movements), ...receipts].sort((a,b) => b.ts-a.ts)
+  }, [movements, entries, debtors])
 
   const undo = async (id: string) => {
     if (!confirm('Bu yozuv bekor qilinsinmi?')) return
@@ -53,6 +60,7 @@ export default function Kassa() {
 
       <div className="card divide-y divide-ink-100 mb-4">
         <Row label="Naqd sotuvlar" value={sales} sign="+" />
+        {receipts > 0 && <Row label="Qarzdan naqd tushum" value={receipts} sign="+" />}
         <Row label="Firmalarga naqd to'lov" value={-firms} sign="−" />
         <Row label="Qo'lda kiritilgan (kirim − chiqim)" value={manual} sign={manual < 0 ? '−' : '+'} />
       </div>
@@ -60,21 +68,23 @@ export default function Kassa() {
       <div className="card overflow-hidden">
         <div className="p-4 border-b border-ink-200"><h2 className="font-semibold">Kassa harakatlari</h2></div>
         {!rows.length ? (
-          <p className="p-8 text-center text-sm text-ink-400">Hali qo'lda kiritilgan harakat yo'q</p>
+          <p className="p-8 text-center text-sm text-ink-400">Harakatlar yo'q</p>
         ) : (
           <div className="divide-y divide-ink-100">
             {rows.map((m) => (
               <div key={m.id} className="flex items-center gap-3 px-4 py-3">
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm font-semibold">{KIND_LABEL[m.kind]} · {m.reason}</div>
+                  <div className="text-sm font-semibold">{'debtor_id' in m ? 'Qarz' : KIND_LABEL[m.kind]} · {m.reason}</div>
                   <div className="text-xs text-ink-400">{dateTimeLabel(m.ts)} · {m.user_name}</div>
                 </div>
                 <div className={`text-sm font-semibold num shrink-0 ${m.amount < 0 ? 'text-red-600' : 'text-emerald-600'}`}>
                   {m.amount > 0 ? '+' : '−'}{money(Math.abs(m.amount))}
                 </div>
-                <button onClick={() => undo(m.id)} className="text-ink-300 hover:text-red-600 text-xs font-semibold shrink-0">
+                {'debtor_id' in m
+                  ? <Link className="text-sm font-semibold" to={'/qarz?mijoz='+encodeURIComponent(m.debtor_id)}>Qarz</Link>
+                  : <button onClick={() => undo(m.id)} className="text-ink-300 hover:text-red-600 text-xs font-semibold shrink-0">
                   Bekor
-                </button>
+                </button>}
               </div>
             ))}
           </div>

@@ -1,3 +1,5 @@
+import { creditEnabled } from '../lib/idb'
+import DebtorForm from './DebtorForm'
 import { Camera, ScanBarcode, ShoppingCart, Search, X } from 'lucide-react'
 import { useMemo, useRef, useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -31,7 +33,7 @@ interface Props {
  * restock this page has always been — no debt, nothing recorded against anybody.
  */
 export default function Counter({ type }: Props) {
-  const { products, brands, actor, toast, suppliers, orders, deliveries, recent } = useStore()
+  const { products, brands, actor, toast, suppliers, orders, deliveries, recent, debtors } = useStore()
   const isSale = type === 'SALE'
   const [params] = useSearchParams()
   const orderId = params.get('buyurtma') ?? ''
@@ -55,6 +57,9 @@ export default function Counter({ type }: Props) {
   const [docNumber, setDocNumber] = useState('')
   const [deliveredDay, setDeliveredDay] = useState(isoDay(Date.now()))
   // Sale payment method. Only relevant for SALE; RESTOCK ignores it.
+  const [debtor, setDebtor] = useState('')
+  const [due, setDue] = useState('')
+  const [addingDebtor, setAddingDebtor] = useState(false)
   const [salePay, setSalePay] = useState<SalePaymentMethod>('cash')
   // How the delivery is paid for. 'owe' leaves a debt (the original behaviour); the others
   // settle the whole delivery on the spot, in the same write. See createDelivery's `settle`.
@@ -207,7 +212,7 @@ export default function Counter({ type }: Props) {
   }
 
   const [cameraOpen, setCameraOpen] = useState(false)
-  useGlobalScanner(onScan, !cameraOpen && !unknownCode && !pick, setQ)
+  useGlobalScanner(onScan, !addingDebtor && !cameraOpen && !unknownCode && !pick, setQ)
 
   const linkResults = useMemo(() => {
     const needle = linkQ.trim().toLowerCase()
@@ -267,6 +272,9 @@ export default function Counter({ type }: Props) {
   }
 
   const clearCart = () => {
+    if (salePay === 'credit') setSalePay('cash')
+    setDebtor('')
+    setDue('')
     setLines([])
     setQtyDraft({})
   }
@@ -324,8 +332,8 @@ export default function Counter({ type }: Props) {
       }
 
       // `salePay` is ignored by commitCart for a RESTOCK, so passing it is harmless there.
-      const res = await commitCart(type, lines, actor, note.trim(), salePay)
-      const payLabel = { cash: 'Naqd', card: 'Plastik', click: 'Click' }[salePay]
+      const res = await commitCart(type, lines, actor, note.trim(), salePay, {debtor_id:debtor, due_date:due})
+      const payLabel = { cash: 'Naqd', card: 'Plastik', click: 'Click', credit: 'Qarz' }[salePay]
       toast(
         isSale
           ? `Sotuv saqlandi (${payLabel}) — ${money(res.total)} (foyda ${money(res.profit)})`
@@ -476,12 +484,15 @@ export default function Counter({ type }: Props) {
   }
 
   const editSaleLine = async (t: Transaction) => {
+    if (t.payment_method === 'credit') return
     const p = products.find((x) => x.id === t.product_id)
     if (!p) {
       toast("Mahsulot topilmadi (o'chirilgan bo'lishi mumkin)", 'err')
       return
     }
     if (!loadForEdit([{ product: p, quantity: t.quantity, unit_price: t.unit_price }])) return
+    setDebtor(t.debtor_id ?? '')
+    setDue(t.due_date ?? '')
     setSalePay(t.payment_method ?? 'cash')
     try {
       await voidTransaction(t, actor)
@@ -763,22 +774,40 @@ export default function Counter({ type }: Props) {
             {isSale && (
               <div>
                 <label className="label">To'lov turi</label>
-                <div className="grid grid-cols-3 gap-1.5">
+                <div className={creditEnabled ? 'grid grid-cols-4 gap-1.5' : 'grid grid-cols-3 gap-1.5'}>
                   {([
                     ['cash', 'Naqd'],
                     ['card', 'Plastik'],
                     ['click', 'Click'],
+                    ...(creditEnabled ? [['credit','Qarz'] as const] : []),
                   ] as const).map(([key, label]) => (
                     <button
                       key={key}
                       type="button"
                       onClick={() => setSalePay(key)}
-                      className={`btn h-9 text-xs ${salePay === key ? 'btn-primary' : 'btn-ghost'}`}
+                      className={`btn px-1 h-9 text-xs ${salePay === key ? 'btn-primary' : 'btn-ghost'}`}
                     >
                       {label}
                     </button>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {isSale && salePay === 'credit' && (
+              <div className="space-y-2">
+                <div className="flex gap-2">
+                  <select aria-label="Qarzdor" className="field min-w-0 flex-1" value={debtor} onChange={e => setDebtor(e.target.value)}>
+                    <option value="">Qarzdorni tanlang</option>
+                    {[...debtors].sort((a,b) => a.name.localeCompare(b.name)).map(d =>
+                      <option key={d.id} value={d.id}>{d.name} {d.phone}</option>)}
+                  </select>
+                  <button className="btn-ghost" onClick={() => setAddingDebtor(true)}>+ Mijoz</button>
+                </div>
+                <label className="block text-xs font-medium">Qaytarish muddati (ixtiyoriy)
+                  <input type="date" className="field mt-1" value={due} onChange={e => setDue(e.target.value)} />
+                </label>
+                {addingDebtor && <DebtorForm close={() => setAddingDebtor(false)} saved={d => setDebtor(d.id)} />}
               </div>
             )}
 
@@ -814,13 +843,13 @@ export default function Counter({ type }: Props) {
 
             <button
               onClick={submit}
-              disabled={!lines.length || busy || !!overStock.length}
+              disabled={!lines.length || busy || !!overStock.length || (salePay === 'credit' && !debtor)}
               className={`w-full btn-lg ${isSale ? 'btn-primary' : 'btn bg-emerald-600 text-white hover:bg-emerald-700'}`}
             >
               {busy
                 ? 'Saqlanmoqda…'
                 : isSale
-                  ? 'Sotuvni tasdiqlash'
+                  ? salePay === 'credit' ? 'Qarzga sotish' : 'Sotuvni tasdiqlash'
                   : firmId
                     ? payType === 'owe'
                       ? 'Qabul qilish (qarzga)'
@@ -931,17 +960,18 @@ export default function Counter({ type }: Props) {
                   <div className="text-sm font-semibold line-clamp-2 sm:truncate">{t.product_name}</div>
                   <div className="text-xs text-ink-400">
                     {num(t.quantity)} dona · {money(t.total_amount)}
-                    {t.payment_method ? ` · ${{ cash: 'Naqd', card: 'Plastik', click: 'Click' }[t.payment_method]}` : ''}
+                    {t.debtor_id && ' · ' + (debtors.find(d => d.id === t.debtor_id)?.name ?? '')}
+                    {t.payment_method ? ` · ${{ cash: 'Naqd', card: 'Plastik', click: 'Click', credit: 'Qarz' }[t.payment_method]}` : ''}
                   </div>
                 </div>
-                <div className="flex gap-3 shrink-0">
-                  <button
+                {(t.payment_method !== 'credit' || actor.role === 'admin') && <div className="flex gap-3 shrink-0">
+                  {t.payment_method !== 'credit' && <button
                     disabled={actionBusy}
                     onClick={() => void editSaleLine(t)}
                     className="text-xs font-semibold text-ink-500 hover:text-ink-900 disabled:opacity-40"
                   >
                     Tahrirlash
-                  </button>
+                  </button>}
                   <button
                     disabled={actionBusy}
                     onClick={() => void deleteSaleLine(t)}
@@ -949,7 +979,7 @@ export default function Counter({ type }: Props) {
                   >
                     O'chirish
                   </button>
-                </div>
+                </div>}
               </div>
             ))}
           </div>

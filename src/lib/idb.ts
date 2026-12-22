@@ -23,6 +23,9 @@ import type { Product, Transaction, Payment, OrderLine, Role, CashMovement, Acco
 
 export const DB_NAME = 'tamaki-savdo'
 
+// Enable only on installations with the customer-credit migration.
+export const creditEnabled = !import.meta.env || import.meta.env.VITE_CUSTOMER_CREDIT === 'true'
+
 export const STORES = {
   products: 'products',
   transactions: 'transactions',
@@ -32,11 +35,14 @@ export const STORES = {
   payments: 'payments',
   users: 'users',
   cash_movements: 'cash_movements',
+  debtors: 'debtors',
+  debt_entries: 'debt_entries',
 } as const
 
 export type StoreName = (typeof STORES)[keyof typeof STORES]
 
-const ALL_STORES = Object.values(STORES) as StoreName[]
+const ALL_STORES = Object.values(STORES)
+const cloudStores = ALL_STORES.filter(s => creditEnabled || (s !== 'debtors' && s !== 'debt_entries'))
 
 /** The `users` store lives in the `staff` table; every other store maps to its own name. */
 const TABLE: Record<StoreName, string> = {
@@ -48,6 +54,8 @@ const TABLE: Record<StoreName, string> = {
   payments: 'payments',
   users: 'staff',
   cash_movements: 'cash_movements',
+  debtors: 'debtors',
+  debt_entries: 'debt_entries',
 }
 
 /* ------------------------------------------------------------------ */
@@ -261,12 +269,18 @@ const COLUMNS: Record<StoreName, string[]> = {
     'note', 'user_name', 'user_role', 'voided', 'reversal_of'],
   cash_movements: ['id', 'ts', 'created_at', 'amount', 'kind', 'reason', 'note', 'user_name',
     'user_role', 'voided', 'reversal_of'],
+  debtors: ['id','name','phone','note','updated_at'],
+  debt_entries: ['id','debtor_id','kind','amount','ts','method','due_date','note','user_name','user_role','voided','voided_by','voided_at'],
   users: ['id', 'name', 'role', 'salt', 'password_hash', 'created_at', 'updated_at', 'deleted_at'],
 }
 
 function pick(store: StoreName, value: Row, uid: string): Record<string, unknown> {
   const out: Record<string, unknown> = { user_id: uid }
   for (const c of COLUMNS[store]) out[c] = (value as Record<string, unknown>)[c] ?? null
+  if (store === 'transactions' && creditEnabled) {
+    out.debtor_id = value.debtor_id
+    out.due_date = value.due_date ?? null
+  }
   return out
 }
 
@@ -285,6 +299,13 @@ const CASH_KINDS = ['deposit', 'expense', 'withdrawal', 'correction'] as const
 
 function mapRow(store: StoreName, r: Record<string, unknown>): Row {
   switch (store) {
+    case 'debtors':
+      return {id:String(r.id), name:String(r.name), phone:String(r.phone ?? ''), note:String(r.note ?? ''), updated_at:n(r.updated_at)}
+    case 'debt_entries':
+      return {id:String(r.id), debtor_id:String(r.debtor_id), kind:r.kind, amount:n(r.amount), ts:n(r.ts),
+        method:r.method ?? undefined, due_date:r.due_date ?? undefined, note:String(r.note ?? ''),
+        user_name:String(r.user_name), user_role:role(r.user_role), voided:Boolean(r.voided),
+        voided_by:r.voided_by ?? undefined, voided_at:nOrU(r.voided_at)}
     case 'products':
       return {
         id: String(r.id), name: String(r.name ?? ''), brand: String(r.brand ?? ''),
@@ -306,6 +327,7 @@ function mapRow(store: StoreName, r: Record<string, unknown>): Row {
         note: (r.note as string) ?? undefined, user_name: String(r.user_name ?? ''),
         user_role: role(r.user_role), ref_id: String(r.ref_id ?? ''), voided: Boolean(r.voided),
         reversal_of: (r.reversal_of as string) ?? undefined,
+        debtor_id: (r.debtor_id as string) ?? undefined, due_date: (r.due_date as string) ?? undefined,
         payment_method: (r.payment_method as Transaction['payment_method']) ?? undefined,
         price_type: r.price_type === 'card' ? 'card' : r.price_type === 'cash' ? 'cash' : undefined,
       } as unknown as Row
@@ -398,7 +420,7 @@ export async function startCloud(uid: string): Promise<void> {
   ready = (async () => {
     // Fetch tables concurrently, keeping each table's pages in order. Publish only
     // a complete snapshot, and discard results if the shop changed during loading.
-    const snapshot = await Promise.all(ALL_STORES.map(async store => {
+    const snapshot = await Promise.all(cloudStores.map(async store => {
       const rows = await fetchAll(TABLE[store], uid)
       const map = new Map<string, Row>()
       for (const raw of rows) {
@@ -416,7 +438,7 @@ export async function startCloud(uid: string): Promise<void> {
   if (generation !== loadGeneration) return
 
   channel = supabase.channel('shop')
-  for (const store of ALL_STORES) {
+  for (const store of cloudStores) {
     channel.on(
       'postgres_changes',
       { event: '*', schema: 'public', table: TABLE[store] },

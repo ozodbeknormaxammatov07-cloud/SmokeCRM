@@ -1,3 +1,4 @@
+import { checkDebt } from './debts.mjs'
 import assert from 'node:assert/strict'
 import { checkCamera } from './camera.mjs'
 import { sandbox, origin } from './sandbox.mjs'
@@ -404,7 +405,7 @@ try {
   const pages = [
     ['/', 'Boshqaruv paneli'], ['/sotuv', 'Sotuv'], ['/kirim', 'Kirim'],
     ['/mahsulotlar', 'Mahsulotlar'], ['/firmalar', 'Firmalar'], ['/buyurtmalar', 'Buyurtmalar'],
-    ['/hisobot', 'Hisobotlar'], ['/kassa', 'Kassa'], ['/xodimlar', 'Xodimlar'],
+    ['/qarz', 'Qarz'], ['/hisobot', 'Hisobotlar'], ['/kassa', 'Kassa'], ['/xodimlar', 'Xodimlar'],
     [firmUrl.split('#')[1], 'Test Firma MChJ'],
   ]
   for (const [path, title] of pages) {
@@ -439,8 +440,10 @@ try {
   const hidesAdmin = !/Firmalar|Hisobot|Kirim|Boshqaruv|Xodimlar|Kassa/.test(cashierNav)
   await shot('16-cashier-view')
   log(hidesAdmin ? '🔍' : '❌', 'PROBE: the cashier nav hides every admin area',
-    `only Sotuv and Mahsulotlar are offered — saw "${cashierNav.replace(/\n+/g, ' ').trim()}"`)
+    `only Sotuv, Qarz and Mahsulotlar are offered — saw "${cashierNav.replace(/\n+/g, ' ').trim()}"`)
   if (!hidesAdmin) problems.push(`Cashier saw admin tabs: ${cashierNav.replace(/\n+/g, ' ')}`)
+
+  await checkDebt(page, nav)
 
   // The route guard: typing a blocked URL bounces the cashier back to Sotuv.
   for (const path of ['/', '/kirim', '/firmalar', '/firmalar/test', '/buyurtmalar', '/hisobot', '/kassa', '/xodimlar']) {

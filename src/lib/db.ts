@@ -1,6 +1,7 @@
+import { balanceIn, checkDue, groupDebts, statement, type Credit, type Debtor, type DebtEntry } from './debts'
 import {
   STORES, tx, get, put, getAll, getAllByRange, subscribe, notify, newId, openDb, DB_NAME,
-  clearAllStores, bulkPut, type Txn,
+  creditEnabled, clearAllStores, bulkPut, type Txn,
 } from './idb'
 import type {
   Product, NewProduct, Transaction, TxType, Supplier, CartLine, User,
@@ -175,13 +176,21 @@ export async function commitCart(
   actor: Actor,
   note = '',
   payment: SalePaymentMethod = 'cash',
+  credit?: Credit,
 ): Promise<{ ref_id: string; total: number; profit: number }> {
   if (!lines.length) throw new Error("Savat bo'sh")
 
   const ref_id = newId()
   const ts = Date.now()
 
-  const result = await tx([STORES.products, STORES.transactions], 'readwrite', async (t) => {
+  const result = await tx([STORES.products, STORES.transactions, STORES.debtors], 'readwrite', async (t) => {
+    if (payment === 'credit') {
+      if (!creditEnabled || type !== 'SALE' || !credit || !await get(t, STORES.debtors, credit.debtor_id))
+        throw Error('Qarzdorni tanlang')
+      checkDue(credit.due_date)
+      if (lines.some(l => !Number.isSafeInteger(l.unit_price * l.quantity) || l.unit_price <= 0))
+        throw Error("Qarz summasini tekshiring")
+    }
     // Merge duplicate lines so a product picked twice is validated against its
     // combined quantity, not each line independently.
     const wanted = new Map<string, number>()
@@ -243,6 +252,7 @@ export async function commitCart(
         ref_id,
         voided: false,
         // Only a SALE carries a payment method; a RESTOCK's money doesn't hit the drawer.
+        ...(payment === 'credit' ? { debtor_id: credit?.debtor_id, due_date: credit?.due_date || undefined } : {}),
         payment_method: type === 'SALE' ? payment : undefined,
         price_type: type === 'SALE' ? (l.price_type ?? 'cash') : undefined,
       } satisfies Transaction)
@@ -266,10 +276,15 @@ export async function commitCart(
 export async function voidTransaction(t0: Transaction, actor: Actor): Promise<void> {
   if (t0.voided) throw new Error('Bu amal allaqachon bekor qilingan')
 
-  await tx([STORES.products, STORES.transactions], 'readwrite', async (t) => {
+  await tx([STORES.products, STORES.transactions, STORES.debt_entries], 'readwrite', async (t) => {
     const original = await get<Transaction>(t, STORES.transactions, t0.id)
     if (!original) throw new Error('Yozuv topilmadi')
     if (original.voided) throw new Error('Bu amal allaqachon bekor qilingan')
+
+    if (original.payment_method === 'credit' && original.debtor_id) {
+      if (actor.role !== 'admin') throw Error('Faqat administrator')
+      if (original.total_amount > await balanceIn(t, original.debtor_id)) throw Error("Avval qarz to'lovini bekor qiling")
+    }
 
     // Reversing a SALE returns stock; reversing a RESTOCK removes it — and removing it must
     // not drive the shelf negative.
@@ -464,7 +479,7 @@ export async function importProducts(
 
 export interface Backup {
   format: 'tamaki-savdo'
-  version: 2
+  version: 2 | 3
   exported_at: number
   products: Product[]
   transactions: Transaction[]
@@ -473,6 +488,8 @@ export interface Backup {
   deliveries: Delivery[]
   payments: Payment[]
   cash_movements: CashMovement[]
+  debtors?: Debtor[]
+  debt_entries?: DebtEntry[]
 }
 
 export async function exportBackup(): Promise<Backup> {
@@ -481,7 +498,7 @@ export async function exportBackup(): Promise<Backup> {
     fetchAllTransactions(),
     tx(
       [STORES.suppliers, STORES.purchase_orders, STORES.deliveries, STORES.payments,
-        STORES.cash_movements],
+        STORES.cash_movements, STORES.debtors, STORES.debt_entries],
       'readonly',
       async (t) => ({
         suppliers: await getAll<Supplier>(t, STORES.suppliers),
@@ -489,12 +506,14 @@ export async function exportBackup(): Promise<Backup> {
         deliveries: await getAll<Delivery>(t, STORES.deliveries),
         payments: await getAll<Payment>(t, STORES.payments),
         cash_movements: await getAll<CashMovement>(t, STORES.cash_movements),
+        debtors: await getAll<Debtor>(t, STORES.debtors),
+        debt_entries: await getAll<DebtEntry>(t, STORES.debt_entries),
       }),
     ),
   ])
   return {
     format: 'tamaki-savdo',
-    version: 2,
+    version: rest.debtors.length || rest.debt_entries.length ? 3 : 2,
     exported_at: Date.now(),
     products,
     transactions,
@@ -502,9 +521,18 @@ export async function exportBackup(): Promise<Backup> {
   }
 }
 
+export function watchDebts(cb: (data: {debtors: Debtor[]; entries: DebtEntry[]}) => void) {
+  return watch(() => tx([STORES.debtors, STORES.debt_entries], 'readonly', async t => ({
+    debtors: await getAll<Debtor>(t, STORES.debtors),
+    entries: await getAll<DebtEntry>(t, STORES.debt_entries),
+  })), cb)
+}
+
 const BACKUP_STORES = [
+  ...(creditEnabled ? [STORES.debt_entries] : []),
   STORES.products, STORES.transactions, STORES.suppliers,
   STORES.purchase_orders, STORES.deliveries, STORES.payments, STORES.cash_movements,
+  ...(creditEnabled ? [STORES.debtors] : []),
 ]
 
 /**
@@ -538,7 +566,23 @@ export async function restoreBackup(b: Backup): Promise<{
     throw new Error("Bu fayl zaxira nusxa emas (noto'g'ri format)")
   }
 
+  if (b.version === 3 && (!Array.isArray(b.debtors) || !Array.isArray(b.debt_entries))) throw Error("Qarz ma'lumotlari yetishmaydi")
+  const ids = new Set((b.debtors ?? []).map(d => d.id))
+  const entries = b.debt_entries ?? []
+  if (ids.size !== (b.debtors ?? []).length || new Set(entries.map(e=>e.id)).size !== entries.length ||
+      b.debtors?.some(d => !d.id || !d.name?.trim()) ||
+      entries.some(e => !e.id || !['debt','payment'].includes(e.kind) ||
+        (e.kind === 'payment' && !['cash','card','click'].includes(e.method ?? ''))) ||
+      [...groupDebts(entries,b.transactions).values()].some(rows => statement(rows).balance < 0))
+    throw Error("Qarz yozuvlari noto'g'ri")
+  for (const e of entries) checkDue(e.due_date)
+  for (const sale of b.transactions) if (sale.payment_method === 'credit') checkDue(sale.due_date)
+  if ((!creditEnabled && (ids.size || b.debt_entries?.length)) ||
+      b.transactions.some(r => r.payment_method === 'credit' && !ids.has(r.debtor_id ?? '')) ||
+      b.debt_entries?.some(e => !ids.has(e.debtor_id) || !Number.isSafeInteger(e.amount) || e.amount <= 0))
+    throw Error("Qarz ma'lumotlarini tekshiring")
   await clearAllStores(BACKUP_STORES)
+  await bulkPut(STORES.debtors, b.debtors ?? [])
   await bulkPut(STORES.products, b.products)
   await bulkPut(STORES.transactions, b.transactions)
   await bulkPut(STORES.suppliers, b.suppliers ?? [])
@@ -546,6 +590,9 @@ export async function restoreBackup(b: Backup): Promise<{
   await bulkPut(STORES.deliveries, b.deliveries ?? [])
   await bulkPut(STORES.payments, b.payments ?? [])
   await bulkPut(STORES.cash_movements, b.cash_movements ?? [])
+  // Restore charges before payments even if the file is in reverse date order.
+  await bulkPut(STORES.debt_entries, entries.filter(e=>e.kind === 'debt'))
+  await bulkPut(STORES.debt_entries, entries.filter(e=>e.kind === 'payment'))
 
   return {
     products: b.products.length,
@@ -572,6 +619,8 @@ export interface SyncSnapshot {
   deliveries: Delivery[]
   payments: Payment[]
   cash_movements: CashMovement[]
+  debtors?: Debtor[]
+  debt_entries?: DebtEntry[]
 }
 
 export async function snapshotForSync(): Promise<SyncSnapshot> {
@@ -583,6 +632,8 @@ export async function snapshotForSync(): Promise<SyncSnapshot> {
     deliveries: await getAll<Delivery>(t, STORES.deliveries),
     payments: await getAll<Payment>(t, STORES.payments),
     cash_movements: await getAll<CashMovement>(t, STORES.cash_movements),
+    debtors: await getAll<Debtor>(t, STORES.debtors),
+    debt_entries: await getAll<DebtEntry>(t, STORES.debt_entries),
   }))
 }
 
@@ -612,6 +663,19 @@ export async function mergeRemote(remote: SyncSnapshot): Promise<number> {
 
   await tx(BACKUP_STORES, 'readwrite', async (t) => {
     const touched = new Set<string>()
+
+    for (const r of remote.debtors ?? []) {
+      const cur = await get<Debtor>(t, STORES.debtors, r.id)
+      if (cur && cur.updated_at >= r.updated_at) continue
+      await put(t, STORES.debtors, r)
+      changed++
+    }
+    for (const r of remote.debt_entries ?? []) {
+      const cur = await get<DebtEntry>(t, STORES.debt_entries, r.id)
+      if (cur && (cur.voided || !r.voided)) continue
+      await put(t, STORES.debt_entries, r)
+      changed++
+    }
 
     for (const r of remote.transactions) {
       const cur = await get<Transaction>(t, STORES.transactions, r.id)

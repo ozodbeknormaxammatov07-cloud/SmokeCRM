@@ -15,13 +15,13 @@ const result = await build({
 })
 const { restoreBackup, exportBackup } = await import('data:text/javascript;base64,' +
   Buffer.from(result.outputFiles[0].contents).toString('base64'))
-const stores = ['products','transactions','suppliers','purchase_orders','deliveries','payments','cash_movements']
+const stores = ['products','transactions','suppliers','purchase_orders','deliveries','payments','cash_movements','debtors','debt_entries']
 const byId = rows => new Map(rows.map(row => [row.id, row]))
 
 async function verify(data) {
-  if (data.format !== 'tamaki-savdo' || ![1,2].includes(data.version)) throw Error('Unknown backup format')
+  if (data.format !== 'tamaki-savdo' || ![1,2,3].includes(data.version)) throw Error('Unknown backup format')
   for (const [i, store] of stores.entries()) {
-    if (data.version === 1 && i >= 2 && !(store in data)) data[store] = []
+    if (((data.version === 1 && i >= 2) || (data.version < 3 && i >= 7)) && !(store in data)) data[store] = []
     const rows = data[store]
     if (!Array.isArray(rows) || rows.some(row => typeof row?.id !== 'string' || !row.id) ||
         byId(rows).size !== rows.length) throw Error('Missing store, invalid or duplicate ID in ' + store)

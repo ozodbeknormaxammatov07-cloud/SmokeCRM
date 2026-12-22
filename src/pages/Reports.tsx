@@ -259,6 +259,7 @@ export default function Reports() {
           <MethodTile label="Naqd" value={byMethod.cash} />
           <MethodTile label="Plastik" value={byMethod.card} />
           <MethodTile label="Click" value={byMethod.click} />
+          {byMethod.credit > 0 && <MethodTile label="Qarzga" value={byMethod.credit} />}
           {byMethod.unknown > 0 && <MethodTile label="Eski (belgilanmagan)" value={byMethod.unknown} />}
         </div>
       </div>
@@ -342,7 +343,7 @@ function DangerZone() {
     <div className="card p-4 mt-4 border-red-200">
       <h2 className="font-semibold text-red-700">Ma'lumotni tozalash</h2>
       <p className="text-sm text-ink-500 mt-1">
-        Do'kondagi barcha savdo va ombor ma'lumotlari o'chadi. Xodim hisoblari saqlanadi.
+        Do'kondagi barcha savdo, ombor va qarz ma'lumotlari o'chadi. Xodim hisoblari saqlanadi.
         Amalni qaytarib bo'lmaydi. Avval zaxira nusxa oling.
       </p>
 

@@ -1,3 +1,4 @@
+import { debtCash, type DebtEntry } from './debts'
 /**
  * The cash drawer. Derived, never stored:
  *
@@ -38,15 +39,15 @@ export const cashMovementsTotal = (rows: CashMovement[]): number =>
   liveMovements(rows).reduce((s, m) => s + m.amount, 0)
 
 export function drawerBalance(
-  txs: Transaction[], payments: Payment[], movements: CashMovement[],
+  txs: Transaction[], payments: Payment[], movements: CashMovement[], entries: DebtEntry[] = [],
 ): number {
-  return cashFromSales(txs) - cashToFirms(payments) + cashMovementsTotal(movements)
+  return cashFromSales(txs) - cashToFirms(payments) + cashMovementsTotal(movements) + debtCash(entries)
 }
 
 export function revenueByMethod(
   txs: Transaction[],
-): { cash: number; card: number; click: number; unknown: number } {
-  const out = { cash: 0, card: 0, click: 0, unknown: 0 }
+): { cash: number; card: number; click: number; credit: number; unknown: number } {
+  const out = { cash: 0, card: 0, click: 0, credit: 0, unknown: 0 }
   for (const t of txs) {
     if (t.type !== 'SALE' || !liveTx(t)) continue
     const k = t.payment_method ?? 'unknown'

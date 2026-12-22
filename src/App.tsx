@@ -1,4 +1,6 @@
-import { LayoutDashboard, ShoppingCart, PackagePlus, Package, Building2, ChartNoAxesCombined, Wallet, Users, Ellipsis, LogOut, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { creditEnabled } from './lib/idb'
+import Debts from './pages/Debts'
+import { BookUser, LayoutDashboard, ShoppingCart, PackagePlus, Package, Building2, ChartNoAxesCombined, Wallet, Users, Ellipsis, LogOut, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { NavLink, Route, Routes, Navigate, useLocation } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import type { JSX } from 'react'
@@ -23,6 +25,7 @@ const NAV: { to: string; label: string; icon: LucideIcon; end?: boolean; cap?: C
   { to: '/', label: 'Boshqaruv', icon: LayoutDashboard, end: true, cap: 'view-dashboard' },
   { to: '/sotuv', label: 'Sotuv', icon: ShoppingCart },
   { to: '/kirim', label: 'Kirim', icon: PackagePlus, cap: 'receive-stock' },
+  { to: '/qarz', label: 'Qarz', icon: BookUser },
   { to: '/mahsulotlar', label: 'Mahsulotlar', icon: Package },
   { to: '/firmalar', label: 'Firmalar', icon: Building2, cap: 'view-firms' },
   { to: '/hisobot', label: 'Hisobot', icon: ChartNoAxesCombined, cap: 'view-reports' },
@@ -82,7 +85,7 @@ export default function App() {
   if (needsSetup || !account) return <Login />
 
   // Only the tabs this role may use. A cashier sees two; an admin sees them all.
-  const nav = NAV.filter((n) => !n.cap || can(account.role, n.cap))
+  const nav = NAV.filter(n => (creditEnabled || n.to !== '/qarz') && (!n.cap || can(account.role, n.cap)))
   const home = can(account.role, 'view-dashboard') ? '/' : '/sotuv'
 
   return (
@@ -125,6 +128,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<RequireCap cap="view-dashboard"><Dashboard /></RequireCap>} />
           <Route path="/sotuv" element={<Sales />} />
+          {creditEnabled && <Route path="/qarz" element={<Debts />} />}
           <Route path="/kirim" element={<RequireCap cap="receive-stock"><Restock /></RequireCap>} />
           <Route path="/mahsulotlar" element={<Products />} />
           <Route path="/firmalar" element={<RequireCap cap="view-firms"><Firms /></RequireCap>} />

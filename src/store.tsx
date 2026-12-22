@@ -1,3 +1,4 @@
+import { groupDebts, type Debtor, type DebtEntry } from './lib/debts'
 import {
   createContext,
   useContext,
@@ -7,10 +8,10 @@ import {
   useCallback,
   type ReactNode,
 } from 'react'
-import { watchProducts, watchRecentTransactions, watchSuppliers } from './lib/db'
+import { watchDebts, watchProducts, watchRecentTransactions, watchSuppliers } from './lib/db'
 import { watchDeliveries, watchPayments, watchPurchaseOrders } from './lib/procurement'
 import { watchCashMovements } from './lib/kassa'
-import { startCloud, stopCloud } from './lib/idb'
+import { creditEnabled, startCloud, stopCloud } from './lib/idb'
 import { hasAnyAccount, getAccount, login as authLogin, createAccount } from './lib/auth'
 import { supabase, currentSession, signOut, type Session } from './lib/supabase'
 import type {
@@ -29,6 +30,10 @@ export interface Store {
   error: string | null
   products: Product[]
   recent: Transaction[]
+  ledger: Transaction[]
+  debtors: Debtor[]
+  entries: DebtEntry[]
+  debtGroups: ReturnType<typeof groupDebts>
   suppliers: Supplier[]
   deliveries: Delivery[]
   payments: Payment[]
@@ -75,7 +80,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [products, setProducts] = useState<Product[]>([])
-  const [recent, setRecent] = useState<Transaction[]>([])
+  const [{ debtors, entries }, setDebts] = useState<{debtors: Debtor[]; entries: DebtEntry[]}>({debtors:[], entries:[]})
+  const [ledger, setLedger] = useState<Transaction[]>([])
+  const recent = useMemo(() => ledger.slice(0,300), [ledger])
+  const debtGroups = useMemo(() => groupDebts(entries,ledger), [entries,ledger])
   const [suppliers, setSuppliers] = useState<Supplier[]>([])
   const [deliveries, setDeliveries] = useState<Delivery[]>([])
   const [payments, setPayments] = useState<Payment[]>([])
@@ -147,7 +155,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!uid) {
       setReady(false)
-      setProducts([]); setRecent([]); setSuppliers([]); setDeliveries([])
+      setProducts([]); setLedger([]); setDebts({debtors:[], entries:[]}); setSuppliers([]); setDeliveries([])
       setPayments([]); setOrders([]); setMovements([])
       setAccount(null); setNeedsSetup(false); setError(null)
       void stopCloud()
@@ -165,7 +173,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (cancelled) return
         stops = [
           watchProducts(setProducts),
-          watchRecentTransactions(300, setRecent),
+          watchRecentTransactions(creditEnabled ? Infinity : 300, setLedger),
+          ...(creditEnabled ? [watchDebts(setDebts)] : []),
           watchSuppliers(setSuppliers),
           watchDeliveries(setDeliveries),
           watchPayments(setPayments),
@@ -211,7 +220,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     : { name: '', role: 'cashier' }
 
   const value: Store = {
-    ready, error, products, recent, suppliers, deliveries, payments, orders, movements,
+    ready, error, products, recent, ledger, debtors, entries, debtGroups, suppliers, deliveries, payments, orders, movements,
     brands, shopResolved, shopSignedIn: !!uid, shopEmail: shopSession?.user.email ?? null,
     signOutShop, account, needsSetup, actor, login, logout, createFirstAdmin, toast, toasts,
   }

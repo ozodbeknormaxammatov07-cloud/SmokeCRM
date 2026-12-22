@@ -63,6 +63,8 @@ export interface Transaction {
   void_of?: string
   reversal_of?: string
   /** How a SALE was paid. Unset on RESTOCK and on sales made before this feature. */
+  debtor_id?: string
+  due_date?: string
   payment_method?: SalePaymentMethod
   /** Which price list the sale used: the normal (naqd) price or the card price. SALE only. */
   price_type?: PriceType
@@ -95,7 +97,7 @@ export interface Supplier {
 export type PaymentMethod = 'cash' | 'bank' | 'card' | 'other'
 
 /** How a customer paid for a sale. Only 'cash' touches the cash drawer (Kassa). */
-export type SalePaymentMethod = 'cash' | 'card' | 'click'
+export type SalePaymentMethod = 'cash' | 'card' | 'click' | 'credit'
 
 /** The two price lists a product sells at: `cash` = selling_price, `card` = card_price. */
 export type PriceType = 'cash' | 'card'

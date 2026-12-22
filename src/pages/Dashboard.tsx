@@ -1,3 +1,5 @@
+import { creditEnabled } from '../lib/idb'
+import { statement } from '../lib/debts'
 import { CircleCheck } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -22,7 +24,7 @@ const RANGES = [
 ] as const
 
 export default function Dashboard() {
-  const { products, recent, suppliers, deliveries, payments, orders, movements } = useStore()
+  const { products, recent, ledger, entries, debtGroups, suppliers, deliveries, payments, orders, movements } = useStore()
   const [rangeKey, setRangeKey] = useState<(typeof RANGES)[number]['key']>('today')
   const [txs, setTxs] = useState<Transaction[]>([])
 
@@ -40,6 +42,7 @@ export default function Dashboard() {
   const inv = useMemo(() => inventoryValue(products), [products])
 
   const outCount = reorder.filter((p) => p.current_stock <= 0).length
+  const balances = useMemo(() => [...debtGroups.values()].map(rows => statement(rows).balance), [debtGroups])
   const lastSales = recent.filter((x) => x.type === 'SALE' && !x.voided && !x.reversal_of).slice(0, 6)
 
   // What we owe the firms. Only positive balances count towards the total — a firm we have
@@ -113,9 +116,13 @@ export default function Dashboard() {
         <Link to="/kassa" className="contents">
           <Kpi
             label="Kassada naqd"
-            value={money(drawerBalance(recent, payments, movements))}
+            value={money(drawerBalance(ledger, payments, movements, entries))}
           />
         </Link>
+        {creditEnabled && <Link to="/qarz" className="contents">
+          <Kpi label="Mijozlar qarzi" value={money(balances.reduce((s,b) => s+b,0))}
+            sub={balances.filter(b => b > 0).length + ' ta qarzdor'} />
+        </Link>}
         {!!suppliers.length && (
           <>
             <Link to="/firmalar" className="contents">
