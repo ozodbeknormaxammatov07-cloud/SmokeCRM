@@ -62,7 +62,7 @@ try {
     'fresh browser shows the create-admin screen; created Boss and signed in')
   if (!atSetup) problems.push('Cold start did not show the create-first-admin screen')
 
-  const heading = await page.locator('h1').first().innerText()
+  const heading = await page.locator('h1:visible').innerText()
   await shot('01-dashboard-empty')
   log(heading.includes('Boshqaruv') ? '✅' : '❌', 'Land on the dashboard as admin',
     `h1 = "${heading}"`)
@@ -302,6 +302,7 @@ try {
   // The statement (akt sverki) and paying the debt off.
   await page.getByText('Test Firma MChJ').first().click()
   await page.waitForTimeout(250)
+  const firmUrl = page.url()
   const stmt = await page.locator('body').innerText()
   const hasStatement = stmt.includes('Hisob-kitob') && stmt.includes('Yetkazib berish')
   log(hasStatement ? '🔍' : '❌', 'PROBE: the firm statement lists the delivery',
@@ -383,6 +384,25 @@ try {
   await page.getByRole('button', { name: 'Saqlash' }).click()
   await page.waitForTimeout(250)
   log('✅', 'admin creates a cashier account', 'Dilnoza (Kassir) added in Xodimlar')
+
+  // The mobile top bar is the only visible page heading, including for a specific firm.
+  await page.setViewportSize({ width: 390, height: 844 })
+  const pages = [
+    ['/', 'Boshqaruv paneli'], ['/sotuv', 'Sotuv'], ['/kirim', 'Kirim'],
+    ['/mahsulotlar', 'Mahsulotlar'], ['/firmalar', 'Firmalar'], ['/buyurtmalar', 'Buyurtmalar'],
+    ['/hisobot', 'Hisobotlar'], ['/kassa', 'Kassa'], ['/xodimlar', 'Xodimlar'],
+    [firmUrl.split('#')[1], 'Test Firma MChJ'],
+  ]
+  for (const [path, title] of pages) {
+    await page.goto(URL + '#' + path)
+    await page.locator('main > header h1').filter({hasText:title}).waitFor()
+    if (await page.locator('h1:visible').innerText() !== title.toUpperCase()) problems.push('Mobile heading: ' + title)
+    await page.locator('main > header button').filter({hasText:'chiqish'}).waitFor()
+    if (path === '/') await page.getByRole('button', {name:'7 kun'}).click()
+    if (path === '/kirim') await shot('mobile-kirim')
+  }
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await nav('Xodimlar')
 
   // Log out, log in as the cashier.
   await page.getByText('Boss').first().click()          // sidebar user -> logout

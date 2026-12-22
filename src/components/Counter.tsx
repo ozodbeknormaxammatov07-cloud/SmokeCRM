@@ -505,7 +505,7 @@ export default function Counter({ type }: Props) {
 
   if (!products.length) {
     return (
-      <Page hideMobileHeader={isSale} title={isSale ? 'Sotuv' : 'Kirim'}>
+      <Page title={isSale ? 'Sotuv' : 'Kirim'}>
         <Empty
           title="Avval mahsulot qo'shing"
           hint="Mahsulotlar bo'limiga o'ting yoki Excel faylingizni import qiling."
@@ -516,7 +516,6 @@ export default function Counter({ type }: Props) {
 
   return (
     <Page
-      hideMobileHeader={isSale}
       title={isSale ? 'Sotuv' : 'Kirim'}
       subtitle={
         isSale

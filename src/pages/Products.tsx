@@ -75,7 +75,7 @@ export default function Products() {
           onClick={() => setOnlyLow((v) => !v)}
           className={`btn flex-1 sm:flex-none ${onlyLow ? 'btn-primary' : 'btn-ghost'}`}
         >
-          Kam qolganlar
+          Kam qolganlar<span className="sm:hidden"> ({lowCount}/{products.length})</span>
         </button>
       </div>
 

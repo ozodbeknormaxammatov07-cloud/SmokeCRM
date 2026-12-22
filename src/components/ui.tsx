@@ -1,28 +1,38 @@
-import { Package, X, type LucideIcon } from 'lucide-react'
+import { LogOut, Package, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useStore } from '../store'
 import { money, num, pct } from '../lib/format'
 import type { StockLevel } from '../lib/analytics'
 
-export function Page({ title, subtitle, actions, fullWidthMobileActions, hideMobileHeader, children }: {
+export function Page({ title, subtitle, actions, fullWidthMobileActions, children }: {
   title: string
   subtitle?: string
   actions?: ReactNode
   fullWidthMobileActions?: boolean
-  hideMobileHeader?: boolean
   children: ReactNode
 }) {
+  const { actor, logout } = useStore()
   return (
-    <div className="px-4 sm:px-6 py-5 sm:py-6 max-w-7xl mx-auto">
-      <header className={`${hideMobileHeader ? "hidden sm:flex" : "flex"} flex-wrap items-start justify-between gap-3 mb-5`}>
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight">{title}</h1>
-          {subtitle && <p className="text-sm text-ink-500 mt-0.5">{subtitle}</p>}
-        </div>
-        {actions && <div className={`flex flex-wrap gap-2 ${fullWidthMobileActions ? "w-full sm:w-auto" : ""}`}>{actions}</div>}
+    <>
+      <header className="sm:hidden sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-ink-200 bg-white px-4">
+        <h1 className="line-clamp-2 break-words text-base leading-5 font-bold uppercase tracking-tight" title={title}>{title}</h1>
+        <button onClick={logout} className="flex h-11 max-w-[43%] shrink-0 items-center gap-1.5 text-[12px] font-semibold text-ink-500">
+          <LogOut size={16} className="shrink-0" aria-hidden="true" />
+          <span className="truncate">{actor.name}</span>
+          <span className="shrink-0">· chiqish</span>
+        </button>
       </header>
-      {children}
-    </div>
+      <div className="px-4 sm:px-6 py-5 sm:py-6 max-w-7xl mx-auto">
+        <header className={`${actions ? 'flex' : 'hidden sm:flex'} flex-wrap items-start justify-between gap-3 mb-5`}>
+          <div className="hidden sm:block">
+            <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+            {subtitle && <p className="text-sm text-ink-500 mt-0.5">{subtitle}</p>}
+          </div>
+          {actions && <div className={`flex flex-wrap gap-2 ${fullWidthMobileActions ? 'w-full sm:w-auto' : ''}`}>{actions}</div>}
+        </header>
+        {children}
+      </div>
+    </>
   )
 }
 

@@ -115,6 +115,8 @@ export default function FirmDetail() {
         ) : null}
       </div>
 
+      {firm.director && <p className="sm:hidden mb-3 text-sm text-ink-600">Direktor: {firm.director}</p>}
+
       {/* Bank block — the details you read out over the phone */}
       <div className="card p-5 mb-4">
         <h2 className="font-semibold mb-3">Rekvizitlar</h2>
