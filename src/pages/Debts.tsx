@@ -67,6 +67,9 @@ export default function Debts() {
           <span>{labels[l.kind]}{l.method ? ' · '+methods[l.method] : ''}</span>
           <span className={l.kind==='payment'?'text-emerald-700':''}>{l.kind==='payment'?'−':'+'}{money(l.amount)}</span>
         </div>
+        {!!l.paid_now && l.paid_via && <div className="text-xs text-ink-500 mt-1">
+          Jami {money(l.amount+l.paid_now)} · {methods[l.paid_via]} {money(l.paid_now)}
+        </div>}
         {l.note && <div className="break-words mt-1">{l.note}</div>}
         {!!l.remaining && l.due_date && <div className={l.due_date<today?'text-red-700':'text-ink-600'}>
           Muddat · {dueLabel(l.due_date)} · {money(l.remaining)}

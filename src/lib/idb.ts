@@ -278,6 +278,8 @@ function pick(store: StoreName, value: Row, uid: string): Record<string, unknown
   const out: Record<string, unknown> = { user_id: uid }
   for (const c of COLUMNS[store]) out[c] = (value as Record<string, unknown>)[c] ?? null
   if (store === 'transactions' && creditEnabled) {
+    out.paid_now = value.paid_now ?? 0
+    out.paid_via = value.paid_via ?? null
     out.debtor_id = value.debtor_id
     out.due_date = value.due_date ?? null
   }
@@ -327,6 +329,7 @@ function mapRow(store: StoreName, r: Record<string, unknown>): Row {
         note: (r.note as string) ?? undefined, user_name: String(r.user_name ?? ''),
         user_role: role(r.user_role), ref_id: String(r.ref_id ?? ''), voided: Boolean(r.voided),
         reversal_of: (r.reversal_of as string) ?? undefined,
+        paid_now: n(r.paid_now), paid_via: (r.paid_via as Transaction['paid_via']) ?? undefined,
         debtor_id: (r.debtor_id as string) ?? undefined, due_date: (r.due_date as string) ?? undefined,
         payment_method: (r.payment_method as Transaction['payment_method']) ?? undefined,
         price_type: r.price_type === 'card' ? 'card' : r.price_type === 'cash' ? 'cash' : undefined,

@@ -1,4 +1,4 @@
-import { balanceIn, checkDue, groupDebts, statement, type Credit, type Debtor, type DebtEntry } from './debts'
+import { allocateUpfront, unpaid, balanceIn, checkDue, groupDebts, statement, type Credit, type Debtor, type DebtEntry } from './debts'
 import {
   STORES, tx, get, put, getAll, getAllByRange, subscribe, notify, newId, openDb, DB_NAME,
   creditEnabled, clearAllStores, bulkPut, type Txn,
@@ -184,12 +184,12 @@ export async function commitCart(
   const ts = Date.now()
 
   const result = await tx([STORES.products, STORES.transactions, STORES.debtors], 'readwrite', async (t) => {
+    let shares: number[] = []
     if (payment === 'credit') {
       if (!creditEnabled || type !== 'SALE' || !credit || !await get(t, STORES.debtors, credit.debtor_id))
         throw Error('Qarzdorni tanlang')
       checkDue(credit.due_date)
-      if (lines.some(l => !Number.isSafeInteger(l.unit_price * l.quantity) || l.unit_price <= 0))
-        throw Error("Qarz summasini tekshiring")
+      shares = allocateUpfront(lines.map(l => l.unit_price * l.quantity), credit.upfront)
     }
     // Merge duplicate lines so a product picked twice is validated against its
     // combined quantity, not each line independently.
@@ -225,7 +225,7 @@ export async function commitCart(
 
     let total = 0
     let profit = 0
-    for (const l of lines) {
+    for (const [index, l] of lines.entries()) {
       const p = fresh.get(l.product.id)!
       const lineTotal = l.unit_price * l.quantity
       // Profit is derived here and nowhere else — it is never user-entered.
@@ -252,7 +252,10 @@ export async function commitCart(
         ref_id,
         voided: false,
         // Only a SALE carries a payment method; a RESTOCK's money doesn't hit the drawer.
-        ...(payment === 'credit' ? { debtor_id: credit?.debtor_id, due_date: credit?.due_date || undefined } : {}),
+        ...(payment === 'credit' ? {
+          debtor_id: credit?.debtor_id, due_date: credit?.due_date || undefined,
+          paid_now: shares[index], paid_via: shares[index] ? credit?.upfront?.method : undefined,
+        } : {}),
         payment_method: type === 'SALE' ? payment : undefined,
         price_type: type === 'SALE' ? (l.price_type ?? 'cash') : undefined,
       } satisfies Transaction)
@@ -283,7 +286,7 @@ export async function voidTransaction(t0: Transaction, actor: Actor): Promise<vo
 
     if (original.payment_method === 'credit' && original.debtor_id) {
       if (actor.role !== 'admin') throw Error('Faqat administrator')
-      if (original.total_amount > await balanceIn(t, original.debtor_id)) throw Error("Avval qarz to'lovini bekor qiling")
+      if (unpaid(original) > await balanceIn(t, original.debtor_id)) throw Error("Avval qarz to'lovini bekor qiling")
     }
 
     // Reversing a SALE returns stock; reversing a RESTOCK removes it — and removing it must
@@ -576,7 +579,13 @@ export async function restoreBackup(b: Backup): Promise<{
       [...groupDebts(entries,b.transactions).values()].some(rows => statement(rows).balance < 0))
     throw Error("Qarz yozuvlari noto'g'ri")
   for (const e of entries) checkDue(e.due_date)
-  for (const sale of b.transactions) if (sale.payment_method === 'credit') checkDue(sale.due_date)
+  for (const sale of b.transactions) {
+    if (sale.payment_method === 'credit') checkDue(sale.due_date)
+    const paid = sale.paid_now ?? 0
+    if (!Number.isSafeInteger(paid) || paid < 0 || (paid === 0 ? !!sale.paid_via :
+      sale.payment_method !== 'credit' || paid > sale.total_amount || !['cash','card','click'].includes(sale.paid_via ?? '')))
+      throw Error("Qisman to'lovni tekshiring")
+  }
   if ((!creditEnabled && (ids.size || b.debt_entries?.length)) ||
       b.transactions.some(r => r.payment_method === 'credit' && !ids.has(r.debtor_id ?? '')) ||
       b.debt_entries?.some(e => !ids.has(e.debtor_id) || !Number.isSafeInteger(e.amount) || e.amount <= 0))

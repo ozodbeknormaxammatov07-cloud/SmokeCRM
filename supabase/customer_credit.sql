@@ -34,6 +34,13 @@ create table public.debt_entries (
 );
 create index debt_entries_customer on public.debt_entries(user_id,debtor_id);
 alter table public.transactions
+  add column paid_now bigint not null default 0,
+  add column paid_via text,
+  add constraint credit_upfront check (
+    (paid_now=0 and paid_via is null) or
+    (payment_method is not distinct from 'credit' and paid_now>0 and paid_now<=total_amount
+      and paid_via is not null and paid_via in ('cash','card','click'))
+  ),
   add column debtor_id text,
   add column due_date date,
   add constraint credit_customer foreign key(user_id,debtor_id) references public.debtors(user_id,id),
@@ -73,7 +80,7 @@ begin
   if customer is null then return null; end if;
   if tg_table_name = 'transactions' and tg_op = 'INSERT' then return null; end if;
   perform 1 from public.debtors where user_id=shop and id=customer for no key update;
-  select coalesce((select sum(total_amount) from public.transactions
+  select coalesce((select sum(total_amount - paid_now) from public.transactions
       where user_id=shop and debtor_id=customer and payment_method='credit' and not voided and reversal_of is null),0)
     + coalesce((select sum(case when kind='payment' then -amount else amount end)
       from public.debt_entries where user_id=shop and debtor_id=customer and not voided),0)

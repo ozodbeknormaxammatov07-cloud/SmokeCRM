@@ -28,8 +28,38 @@ export interface DebtEntry {
 export interface DebtLine extends Omit<DebtEntry,'kind'> {
   kind: DebtEntry['kind'] | 'sale'
   remaining?: number
+  paid_now?: number
+  paid_via?: Transaction['paid_via']
 }
-export type Credit = { debtor_id: string; due_date?: string }
+export type Credit = {
+  debtor_id: string
+  due_date?: string
+  upfront?: {amount: number; method: NonNullable<Transaction['paid_via']>}
+}
+
+export function unpaid(t: Transaction) {
+  return t.total_amount - (t.paid_now ?? 0)
+}
+
+// Split the upfront receipt across lines, rounding cumulative shares to whole so'm.
+// This keeps the exact basket split even when a sale line is later reversed.
+export function allocateUpfront(amounts: number[], upfront: Credit['upfront']) {
+  const total = amounts.reduce((sum,n) => sum + n, 0)
+  if (!Number.isSafeInteger(total) || amounts.some(n => !Number.isSafeInteger(n) || n <= 0))
+    throw Error("Qarz summasini tekshiring")
+  if (!upfront) return amounts.map(() => 0)
+  const {amount,method} = upfront
+  if (!Number.isSafeInteger(amount) || amount <= 0 || amount >= total || !['cash','click','card'].includes(method))
+    throw Error("Qisman to'lovni tekshiring")
+  let cumulative = 0, allocated = 0
+  return amounts.map(n => {
+    cumulative += n
+    const target = Number(BigInt(amount) * BigInt(cumulative) / BigInt(total))
+    const share = target - allocated
+    allocated = target
+    return share
+  })
+}
 
 export function checkDue(date?: string) {
   if (date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isoDay(startOfDay(date)) !== date))
@@ -67,7 +97,8 @@ export function groupDebts(entries: DebtEntry[], sales: Transaction[]) {
   entries.forEach(add)
   for (const t of sales) {
     if (!t.debtor_id || t.payment_method !== 'credit' || t.type !== 'SALE' || t.reversal_of) continue
-    add({id:t.id, debtor_id:t.debtor_id, kind:'sale', amount:t.total_amount, ts:t.ts,
+    add({id:t.id, debtor_id:t.debtor_id, kind:'sale', amount:unpaid(t), ts:t.ts,
+      paid_now:t.paid_now, paid_via:t.paid_via,
       due_date:t.due_date, user_name:t.user_name, user_role:t.user_role, voided:t.voided,
       note:[t.product_name + ' × ' + t.quantity, t.note].filter(Boolean).join(' · ')})
   }

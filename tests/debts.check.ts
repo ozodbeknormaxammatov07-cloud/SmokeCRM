@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import assert from 'node:assert/strict'
 import { commitCart, createProduct, exportBackup, restoreBackup, resetAllData, voidTransaction } from '../src/lib/db'
-import { saveDebtor, recordDebt, voidDebt, statement, groupDebts } from '../src/lib/debts'
+import { allocateUpfront, saveDebtor, recordDebt, voidDebt, statement, groupDebts } from '../src/lib/debts'
 import { drawerBalance, revenueByMethod } from '../src/lib/kassa'
 
 async function main() {
@@ -60,6 +60,37 @@ async function main() {
   assert.equal((await exportBackup()).products[0].current_stock,100)
   await voidDebt(opening,admin)
   assert.equal((await debt()).balance,0)
+  const basket = [{product, quantity:5, unit_price:20000}]
+  const split = (amount:number, method:'cash'|'card'|'click'='cash') =>
+    commitCart('SALE', basket, cashier, '', 'credit', {...credit, upfront:{amount,method}})
+  for (const invalid of [-1,0,0.5,100000,100001,NaN]) await assert.rejects(split(invalid))
+  assert.deepEqual(allocateUpfront([33333,33333,33334], {amount:60000,method:'cash'}), [19999,20000,20001])
+  for (const method of ['cash','card','click'] as const) {
+    const res = await split(60000,method)
+    assert.equal(res.total,100000)
+    const snapshot = await exportBackup()
+    const line = snapshot.transactions.find(t => t.ref_id === res.ref_id)!
+    assert.equal(snapshot.products[0].current_stock,95)
+    assert.equal(line.profit,99975)
+    assert.equal(revenueByMethod(snapshot.transactions)[method],60000)
+    assert.equal(revenueByMethod(snapshot.transactions).credit,40000)
+    assert.equal(await cash(),method==='cash'?60000:0)
+    assert.equal((await debt()).balance,40000)
+    assert.equal((await debt()).overdue,40000)
+    await assert.rejects(pay(40001,'cash'))
+    await restoreBackup(JSON.parse(JSON.stringify(snapshot)))
+    assert.equal((await debt()).balance,40000)
+    const receipt = await pay(40000,'cash')
+    assert.equal((await debt()).balance,0)
+    assert.equal(await cash(),method==='cash'?100000:40000)
+    await assert.rejects(voidTransaction(line,admin))
+    await voidDebt(receipt,admin)
+    await voidTransaction(line,admin)
+    assert.equal((await debt()).balance,0)
+    assert.equal(await cash(),0)
+    assert.equal((await exportBackup()).products[0].current_stock,100)
+  }
+  console.log('PASS partial payment: cash, card, Click, debt, stock, refund and restore')
   console.log('PASS customer credit, receipts, dues, duplicate payments, backup and reversals')
 }
 main().catch(e=>{console.error(e);process.exitCode=1})

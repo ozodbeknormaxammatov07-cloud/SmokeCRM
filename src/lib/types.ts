@@ -63,6 +63,9 @@ export interface Transaction {
   void_of?: string
   reversal_of?: string
   /** How a SALE was paid. Unset on RESTOCK and on sales made before this feature. */
+  /** Upfront portion of a credit sale. The full amount still drives revenue and profit. */
+  paid_now?: number
+  paid_via?: Exclude<SalePaymentMethod, 'credit'>
   debtor_id?: string
   due_date?: string
   payment_method?: SalePaymentMethod

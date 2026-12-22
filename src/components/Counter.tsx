@@ -57,6 +57,8 @@ export default function Counter({ type }: Props) {
   const [docNumber, setDocNumber] = useState('')
   const [deliveredDay, setDeliveredDay] = useState(isoDay(Date.now()))
   // Sale payment method. Only relevant for SALE; RESTOCK ignores it.
+  const [partial, setPartial] = useState(false)
+  const [received, setReceived] = useState('')
   const [debtor, setDebtor] = useState('')
   const [due, setDue] = useState('')
   const [addingDebtor, setAddingDebtor] = useState(false)
@@ -271,10 +273,20 @@ export default function Counter({ type }: Props) {
     })
   }
 
-  const clearCart = () => {
-    if (salePay === 'credit') setSalePay('cash')
+  function resetSplit() {
+    setPartial(false)
+    setReceived('')
     setDebtor('')
     setDue('')
+  }
+
+  useEffect(() => {
+    if (!lines.length) resetSplit()
+  }, [lines.length])
+
+  const clearCart = () => {
+    if (salePay === 'credit') setSalePay('cash')
+    resetSplit()
     setLines([])
     setQtyDraft({})
   }
@@ -284,6 +296,11 @@ export default function Counter({ type }: Props) {
   }
 
   const total = lines.reduce((s, l) => s + l.unit_price * l.quantity, 0)
+  const split = isSale && partial && salePay !== 'credit'
+  const owes = isSale && (split || salePay === 'credit')
+  const paid = !split || !received.trim() ? 0 : /^[0-9\s]+$/.test(received) ? Number(received.replace(/\s/g,'')) : NaN
+  const invalidSplit = split && (!Number.isSafeInteger(paid) || paid <= 0 || paid >= total)
+  const missingCredit = owes && (!debtor || invalidSplit)
   const expectedProfit = isSale
     ? lines.reduce((s, l) => s + (l.unit_price - l.product.cost_price) * l.quantity, 0)
     : 0
@@ -294,7 +311,7 @@ export default function Counter({ type }: Props) {
     : []
 
   const submit = async () => {
-    if (!lines.length || busy) return
+    if (!lines.length || busy || missingCredit) return
     setBusy(true)
     try {
       // A firm turns this from a bare stock movement into a DELIVERY: stock rises AND the firm's
@@ -332,10 +349,15 @@ export default function Counter({ type }: Props) {
       }
 
       // `salePay` is ignored by commitCart for a RESTOCK, so passing it is harmless there.
-      const res = await commitCart(type, lines, actor, note.trim(), salePay, {debtor_id:debtor, due_date:due})
+      const res = await commitCart(type, lines, actor, note.trim(), owes ? 'credit' : salePay, {
+        debtor_id: debtor, due_date: due,
+        upfront: split ? {amount: paid, method: salePay} : undefined,
+      })
       const payLabel = { cash: 'Naqd', card: 'Plastik', click: 'Click', credit: 'Qarz' }[salePay]
       toast(
-        isSale
+        split
+          ? `Sotuv saqlandi · ${payLabel} ${money(paid)} · Qarz ${money(res.total - paid)}`
+          : isSale
           ? `Sotuv saqlandi (${payLabel}) — ${money(res.total)} (foyda ${money(res.profit)})`
           : `Kirim saqlandi — ${money(res.total)}`,
       )
@@ -491,8 +513,7 @@ export default function Counter({ type }: Props) {
       return
     }
     if (!loadForEdit([{ product: p, quantity: t.quantity, unit_price: t.unit_price }])) return
-    setDebtor(t.debtor_id ?? '')
-    setDue(t.due_date ?? '')
+    resetSplit()
     setSalePay(t.payment_method ?? 'cash')
     try {
       await voidTransaction(t, actor)
@@ -784,7 +805,11 @@ export default function Counter({ type }: Props) {
                     <button
                       key={key}
                       type="button"
-                      onClick={() => setSalePay(key)}
+                      aria-pressed={salePay === key}
+                      onClick={() => {
+                        if (key === 'credit' || salePay === 'credit') resetSplit()
+                        setSalePay(key)
+                      }}
                       className={`btn px-1 h-9 text-xs ${salePay === key ? 'btn-primary' : 'btn-ghost'}`}
                     >
                       {label}
@@ -794,7 +819,32 @@ export default function Counter({ type }: Props) {
               </div>
             )}
 
-            {isSale && salePay === 'credit' && (
+            {creditEnabled && isSale && salePay !== 'credit' && (
+              <label className="flex items-center gap-2 text-sm font-medium cursor-pointer min-h-10">
+                <input type="checkbox" className="size-4 accent-ink-950" checked={partial}
+                  onChange={e => e.target.checked ? setPartial(true) : resetSplit()} />
+                Qisman to'lov
+              </label>
+            )}
+
+            {split && (
+              <div className="rounded-lg bg-ink-50 p-3 space-y-2">
+                <label className="block text-sm font-medium">To'langan summa
+                  <input className="field mt-1 num" inputMode="numeric" placeholder="0"
+                    value={received} onChange={e => setReceived(e.target.value)} />
+                </label>
+                {invalidSplit && received.trim() ? (
+                  <p role="alert" className="text-xs text-red-700">Summa 0 dan katta va jamidan kam bo'lishi kerak.</p>
+                ) : (
+                  <div className="flex flex-wrap justify-between gap-1 text-sm font-semibold">
+                    <span>Qarzga qoladi</span>
+                    <span className="num text-amber-700">{money(total - paid)}</span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {owes && (
               <div className="space-y-2">
                 <div className="flex gap-2">
                   <select aria-label="Qarzdor" className="field min-w-0 flex-1" value={debtor} onChange={e => setDebtor(e.target.value)}>
@@ -843,13 +893,13 @@ export default function Counter({ type }: Props) {
 
             <button
               onClick={submit}
-              disabled={!lines.length || busy || !!overStock.length || (salePay === 'credit' && !debtor)}
+              disabled={!lines.length || busy || !!overStock.length || missingCredit}
               className={`w-full btn-lg ${isSale ? 'btn-primary' : 'btn bg-emerald-600 text-white hover:bg-emerald-700'}`}
             >
               {busy
                 ? 'Saqlanmoqda…'
                 : isSale
-                  ? salePay === 'credit' ? 'Qarzga sotish' : 'Sotuvni tasdiqlash'
+                  ? split ? "Qisman to'lovni tasdiqlash" : salePay === 'credit' ? 'Qarzga sotish' : 'Sotuvni tasdiqlash'
                   : firmId
                     ? payType === 'owe'
                       ? 'Qabul qilish (qarzga)'
@@ -961,7 +1011,9 @@ export default function Counter({ type }: Props) {
                   <div className="text-xs text-ink-400">
                     {num(t.quantity)} dona · {money(t.total_amount)}
                     {t.debtor_id && ' · ' + (debtors.find(d => d.id === t.debtor_id)?.name ?? '')}
-                    {t.payment_method ? ` · ${{ cash: 'Naqd', card: 'Plastik', click: 'Click', credit: 'Qarz' }[t.payment_method]}` : ''}
+                    {t.paid_now && t.paid_via
+                      ? ` · ${{cash:'Naqd',card:'Plastik',click:'Click'}[t.paid_via]} ${money(t.paid_now)} · Qarz ${money(t.total_amount - t.paid_now)}`
+                      : t.payment_method ? ` · ${{ cash: 'Naqd', card: 'Plastik', click: 'Click', credit: 'Qarz' }[t.payment_method]}` : ''}
                   </div>
                 </div>
                 {(t.payment_method !== 'credit' || actor.role === 'admin') && <div className="flex gap-3 shrink-0">
