@@ -4,16 +4,17 @@ import { useStore } from '../store'
 import { money, num, pct } from '../lib/format'
 import type { StockLevel } from '../lib/analytics'
 
-export function Page({ title, subtitle, actions, fullWidthMobileActions, children }: {
+export function Page({ title, subtitle, actions, fullWidthMobileActions, hideMobileHeader, children }: {
   title: string
   subtitle?: string
   actions?: ReactNode
   fullWidthMobileActions?: boolean
+  hideMobileHeader?: boolean
   children: ReactNode
 }) {
   return (
     <div className="px-4 sm:px-6 py-5 sm:py-6 max-w-7xl mx-auto">
-      <header className="flex flex-wrap items-start justify-between gap-3 mb-5">
+      <header className={`${hideMobileHeader ? "hidden sm:flex" : "flex"} flex-wrap items-start justify-between gap-3 mb-5`}>
         <div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight">{title}</h1>
           {subtitle && <p className="text-sm text-ink-500 mt-0.5">{subtitle}</p>}

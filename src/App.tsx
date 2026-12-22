@@ -1,5 +1,5 @@
 import { LayoutDashboard, ShoppingCart, PackagePlus, Package, Building2, ChartNoAxesCombined, Wallet, Users, Ellipsis, LogOut, TriangleAlert, type LucideIcon } from 'lucide-react'
-import { NavLink, Route, Routes, Navigate, useLocation } from 'react-router-dom'
+import { NavLink, Route, Routes, Navigate, useLocation, useMatch } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import type { JSX } from 'react'
 import { useStore } from './store'
@@ -38,6 +38,7 @@ function RequireCap({ cap, children }: { cap: Capability; children: JSX.Element 
 }
 
 export default function App() {
+  const salesPage = useMatch('/sotuv')
   const { ready, error, account, needsSetup, actor, logout, shopResolved, shopSignedIn } = useStore()
 
   // Before anything else: is a shop signed in? This is the one cloud login the whole app hangs
@@ -124,7 +125,9 @@ export default function App() {
 
       {/* Top bar — mobile */}
       <header className="sm:hidden sticky top-0 z-30 bg-white border-b border-ink-200 px-4 h-14 flex items-center justify-between">
-        <div className="font-bold tracking-tight">Tamaki Savdo</div>
+        {salesPage
+          ? <h1 className="text-lg font-bold tracking-tight">SOTUV</h1>
+          : <div className="font-bold tracking-tight">Tamaki Savdo</div>}
         <button onClick={logout} className="flex items-center gap-2 text-xs font-semibold text-ink-500">
           <LogOut size={16} aria-hidden="true" /> {actor.name} · chiqish
         </button>
